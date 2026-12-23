@@ -1,3 +1,4 @@
+import {SaveBook,preferences,fileLimit,downloadProfile} from './savebook.js'
 import {trackMemory,rivalBattle} from './heirlooms.js'
 import {Reader,scenesFor} from './reader.js'
 import {promote,classId,practiceNeeded} from './classes.js'
@@ -21,19 +22,12 @@ const $ = (id) => document.getElementById(id)
 const setText = (el, text) => {
   if (el.textContent !== String(text)) el.textContent = text
 }
-let data = {}
-try {
-  data = JSON.parse(localStorage.getItem('astel-v1')) || {}
-} catch {}
-const profile = loadProfile(data.profile)
-const prefs = {
-  sound: true,
-  music: true,
-  ai: true,
-  auto: false,
-  shake: !matchMedia('(prefers-reduced-motion:reduce)').matches,
-  ...data.prefs,
-}
+let storage
+try{storage=localStorage}catch{}
+const saves=new SaveBook(storage)
+const data=saves.read()
+const profile=data?.profile||loadProfile()
+const prefs=preferences(data?.prefs,matchMedia('(prefers-reduced-motion:reduce)').matches)
 if (globalThis.astelArt) prefs.ai = false
 const sound = new Sound(prefs)
 const director = new Director(() => {
@@ -70,11 +64,11 @@ let ready = false,
   forecastTime = 0
 function save() {
   expedition.checkpoint()
-  try {
-    localStorage.setItem('astel-v1', JSON.stringify({ profile, prefs }))
-  } catch {
-    message('저장 공간을 사용할 수 없어요.')
-  }
+  if(saves.save(profile,prefs))return true
+  const problem='자동 저장에 실패했어요. 설정에서 파일로 저장해 주세요.'
+  if(saves.issue!==problem)message(problem)
+  saves.issue=problem
+  return false
 }
 function message(s) {
   logs.push(s)
@@ -415,7 +409,7 @@ function open(kind) {
   const panel = $('panel')
   panel.dataset.page=kind
   if(kind==='map'&&!Number.isInteger(expedition.selection))expedition.selection=expedition.z
-  panel.innerHTML = kind==='story'?reader.html():`<header><h2 id="heading">${titles[kind]}</h2>${locked ? '' : '<button class="close" data-act="close" aria-label="닫기">×</button>'}</header><div class="content">${panelHTML(kind, b, prefs, director, logs, nextStage)}</div>`
+  panel.innerHTML = kind==='story'?reader.html():`<header><h2 id="heading">${titles[kind]}</h2>${locked ? '' : '<button class="close" data-act="close" aria-label="닫기">×</button>'}</header><div class="content">${['saves','restore'].includes(kind)?saves.html(kind,profile):panelHTML(kind, b, prefs, director, logs, nextStage)}</div>`
   if(kind==='map')drawMap($('chart'),expedition,expedition.selection)
   for(const canvas of panel.querySelectorAll('[data-sprite]')){
     const [key,i]=canvas.dataset.sprite.split(' ')
@@ -715,8 +709,7 @@ function frame(now) {
   requestAnimationFrame(frame)
 }
 let began = 0
-try {
-  await preload()
+function resumeSession(){
   enterWorld()
   if(reader.resume()){
     if(reader.after==='seal')expedition.lastSeal=[...profile.travel.chapters].reverse().find(id=>id>=9&&id<=16)-8
@@ -725,6 +718,32 @@ try {
     open('story')
   }
   hud()
+}
+function loadSave(p,newAdventure=false){
+  if(!p){
+    saves.issue='저장 공간을 사용할 수 없어서 현재 모험을 그대로 유지합니다.'
+    open('saves')
+    return
+  }
+  Object.assign(profile,p)
+  expedition.t=p.travel
+  expedition.reset()
+  saves.issue=''
+  saves.pending=null
+  resumeSession()
+  if(newAdventure&&!modal)open('student')
+}
+$('savefile').onchange=async(e)=>{
+  const file=e.target.files[0]
+  if(!file)return
+  e.target.value=''
+  let raw=''
+  try{if(file.size<=fileLimit)raw=await file.text()}catch{}
+  if(modal==='saves')open(saves.stage(raw)?'restore':'saves')
+}
+try {
+  await preload()
+  resumeSession()
   $('loading').hidden = true
   $('hud').hidden = false
   ready = true
@@ -745,6 +764,30 @@ function worldAction(verb,key){
     $('panel').querySelector('.content').scrollTop=y
   }
   switch(verb){
+    case 'saves':
+      if(b.field&&!f.fighting){
+        saves.pending=null
+        save()
+        open('saves')
+      }
+      break
+    case 'slot':
+      if(modal==='saves'){
+        const newAdventure=!saves.read(i)
+        if(save())loadSave(saves.switchTo(i),newAdventure)
+        else open('saves')
+      }
+      break
+    case 'export':
+      f.checkpoint()
+      downloadProfile(profile)
+      break
+    case 'import':$('savefile').click();break
+    case 'backup':
+      saves.pending=saves.read(-1)?.profile
+      if(saves.pending)open('restore')
+      break
+    case 'applysave':if(modal==='restore')loadSave(saves.restore(profile,prefs));break
     case 'prev':case 'next':case 'skip':case 'decision':
       turn(verb,i)
       break

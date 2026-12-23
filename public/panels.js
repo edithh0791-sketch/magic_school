@@ -35,6 +35,7 @@ export const titles = {
   log: '마법 일지',
   school: '아스텔 마법학교',
   settings: '일시정지',
+  saves:'모험 기록 관리',restore:'기록 불러오기',
   choice: '돌발 사건',
   won: '실습 완료',
   lost: '실습 실패',
@@ -105,6 +106,7 @@ export function panelHTML(kind, b, prefs, director, logs, toStage) {
       ${!!globalThis.astelArt ? '<p>오프라인판 · Codex CLI를 사용하려면 서버판을 실행하세요.</p>' : toggle('ai', 'Codex CLI 사건 생성', '전투 수치를 서버의 CLI로 전송합니다. 계정 사용량이 발생할 수 있어요. 연결에 실패하면 로컬에서 생성해요.')}
       <small>${status}</small>
       <div class="split">${button('조작법', 'help')}${b.field?button('모험 기록','record'):b.state === 'campus' ? button('실습 입장', 'school') : button('다시 시작', 'stage-' + b.stage)}</div>
+      ${b.field?button('기록 관리 · 저장과 불러오기','saves',false,b.field.fighting):'<small>필드로 돌아가면 기록을 관리할 수 있어요.</small>'}
       ${button('계속하기', 'close', true)}`
     case 'bag':
       return `
