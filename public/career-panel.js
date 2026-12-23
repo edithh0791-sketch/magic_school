@@ -1,3 +1,4 @@
+import {memories} from './heirlooms.js'
 import {paths,roleHints,studentBios,discipline,classId,practiceNeeded} from './classes.js'
 import {students} from './game.js'
 import {button as btn} from './ui.js'
@@ -25,12 +26,23 @@ export function unlockedSkills(p){
   return [spec.c,...(id>2?[spec.x]:[])].map(s=>`<div class="line">${skillIcon(p.student,(id-1)%2+1,s.key)}
     <div><strong>${s.name}　[ ${s.key} ]</strong><small>마나 ${s.mp} · 대기 시간 ${s.cd}초</small><p>${s.desc}</p></div></div>`).join('')
 }
+function memoryEntry(p,blocked){
+  const quest=memories[p.student],status=p.travel.memories[p.student]
+  const prize=status===3
+  return `<div class="line memoryEntry">
+    <canvas data-sprite="rivals ${p.student}" class="smallArt" width="200" height="200"></canvas>
+    <div><small>학생 외전　·　${prize?'완료':status?'진행 중':'첫 전직 후 시작'}</small><h3>${quest.title}</h3>
+    <p>${quest.prize} · ${quest.gift}</p></div>
+    ${btn(prize?'다시 읽기':status?'이어서':'시작하기',prize?'read-'+(26+p.student*3):'memo',!!classId(p),prize?!p.travel.chapters.includes(26+p.student*3):!classId(p)||blocked)}
+  </div>`
+}
 export function career(b){
   const p=b.profile,t=p.travel,id=classId(p),branch=id?(id-1)%2+1:0,progress=t.training[p.student]
   const blocked=!b.field||b.field.fighting
   return `<div class="line"><i class="student student${p.student}"></i>
     <div><small>Lv. ${p.level}　·　${b.student.name}</small><h3>${b.title}</h3><p>5레벨에 첫 전직을 선택해요. 전직 기술 C를 적에게 세 번 사용하고 12레벨이 되면 같은 계통의 상위 직업으로 승급해요.</p></div></div>
     ${blocked?'<small class="special">필드에서 전투가 끝난 뒤 전직할 수 있어요.</small>':''}
+    ${memoryEntry(p,blocked)}
     <div class="paths">${paths[p.student].map((d,i)=>{
       const mine=i+1===branch,advanced=mine&&id>2
       const wait=p.level<(mine?12:5)||mine&&progress<practiceNeeded

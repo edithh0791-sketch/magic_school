@@ -1,3 +1,4 @@
+import {memoryFor,memories} from './heirlooms.js'
 import {button as btn,row,icon,money} from './ui.js'
 import {materials,materialNames,regions,zoneOrder,dist,notes,wildlife,bossNames,clockText,W,H} from './atlas.js'
 import {flags,rarities,categories,gearName,gearDesc,gearPrice,fishNames} from './progress.js'
@@ -9,7 +10,7 @@ import {jobs} from './expedition.js'
 import {art} from './art.js'
 
 export const worldTitles={
-  activity:'마을 이야기',resident:'마을 주민',friendship:'새로운 친구',prologue:'소리가 사라진 아침',faculty:'오르 교수의 연구실',journey:'별의 악보',chapter:'전이석의 기억',
+  memory:'학생 외전',trial:'기억의 시련',heirloom:'소중한 기념품',activity:'마을 이야기',resident:'마을 주민',friendship:'새로운 친구',prologue:'소리가 사라진 아침',faculty:'오르 교수의 연구실',journey:'별의 악보',chapter:'전이석의 기억',
   map:'아스텔 전도',challenge:'지역 수호자',seal:'되찾은 음표',rift:'월식의 틈',finale:'월식의 노래',
   graduation:'아스텔 졸업식',equipment:'장비 보관함',guide:'마물과 물고기',hall:'별빛 기숙사',jobs:'교내 의뢰',
   fishing:'낚시터',portal:'실습 던전',rest:'기숙사',rescue:'학원으로 귀환',return:'필드로 돌아가기',
@@ -34,7 +35,7 @@ function map(f){
   const current=f.objective(z)
   const nearest=materials.map(material=>f.map.objects.filter(o=>o.region===z&&o.material===material&&f.available(o)).sort((a,b1)=>dist(b.hero,a)-dist(b.hero,b1))[0])
   const sites=f.map.objects.filter(o=>o.region===z&&
-    ['resident','prof','student','alchemy','hall','school','portal','guard','fish','rift','mill'].includes(o.kind)&&f.available(o))
+    ['memory','resident','prof','student','alchemy','hall','school','portal','guard','fish','rift','mill'].includes(o.kind)&&f.available(o))
   return `<div class="maplayout"><div>
     <div class="chart"><canvas id="chart" width="900" height="675" aria-label="지도에서 목적지를 선택하세요"></canvas>
     ${zoneOrder.map(i=>`<button class="pin ${i===z?'chosen':''} ${t.visited[i]?'lit':''}" data-act="pin-${i}" style="left:${regions[i].x/W*100}%;top:${regions[i].y/H*100}%">${t.seals[i]?'♪ ':t.visited[i]?'◆ ':''}${regions[i].name}</button>`).join('')}
@@ -59,6 +60,30 @@ function gear(item){
 export function worldPanel(kind,b){
   const f=b.field,p=b.profile,t=p.travel,o=f?.current,z=o?.region,r=regions[z]
   switch(kind){
+    case 'memory':{
+      const m=memoryFor(f)
+      return `${dialog(mini('rivals',p.student),m.title,'기억의 주인 · '+m.boss)}
+        <small>${b.student.name} 외전　·　${regions[m.region].name}</small>
+        <h3>${m.site} 찾아가기</h3>
+        <div class="record"><strong>${m.prize}</strong><p>${m.gift}</p></div>
+        ${btn('길 찾기','navigate',true)}${btn('세계 지도','map')}`
+    }
+    case 'trial':{
+      const m=memoryFor(f)
+      return `${dialog(mini('rivals',p.student),m.boss,m.site+' · '+b.student.name+'의 기억')}
+        <div class="record"><small>기억의 결계</small><h3>${m.lesson}</h3><p>${m.hint}</p></div>
+        <p>결계를 풀면 잠시 상대가 움직이지 못하고, 받는 피해가 커져요. 내 마나와 별빛도 가득 차요.</p>
+        ${t.memories[p.student]<3?row('첫 승리 보상',m.prize):'<small>기념품은 이미 받았어요.</small>'}
+        ${btn('시련 시작','duel',true)}${btn('나중에 올게요','close')}`
+    }
+    case 'heirloom':{
+      const m=memoryFor(f)
+      return `<div class="libraryTop illustration part${4+Math.floor(p.student/4)} cell${p.student%4}"><div><small>${b.student.name} 외전　·　완료</small><h3>${m.title}</h3></div></div>
+        ${row('기념품',m.prize)}
+        <div class="record"><small>${b.student.name} 전용 상시 효과</small><h3>${m.gift}</h3></div>
+        ${row('첫 승리','500 골드 · 결정 6개 · EXP 240')}
+        ${inline(btn('학생 교대','student'),btn('모험 계속하기','close',true))}`
+    }
     case 'resident':return talk(f)
     case 'activity':return activity(f)
     case 'friendship':return thankYou(f)
@@ -88,6 +113,7 @@ export function worldPanel(kind,b){
       ${row('연 별무리 상자',t.boxes.length+' / 36')}
       ${row('마물 도감',flags(t.book)+' / 24')}
       ${row('낚시 수첩',flags(t.caught)+' / 9')}
+      ${row('학생 외전',t.memories.filter(v=>v===3).length+' / 6')}
       ${row('완료한 의뢰',t.jobs.filter(n=>n===2).length+' / '+jobs.length)}
       ${row('졸업',t.finale===2?'완료 · 월식 '+t.timesWon+'회 정화':'수업 중')}
       ${score(t)}
@@ -108,7 +134,7 @@ export function worldPanel(kind,b){
       return `<div class="line">${icon(5)}<div><small>${q.target?distances(b,q.target)+'　·　':''}다음 목표</small><h3>${q.title}</h3><p>${q.detail}</p></div></div>
       ${btn(f.guardian?'전투 계속하기':f.arrival?'길 안내 중지':'길 찾기',f.guardian?'close':f.arrival?'stop':'navigate',true,!q.target&&!f.arrival)}
       ${zone&&t.visited[zone]&&!t.seals[zone]?`<p>${regions[zone].story}</p>`:''}
-      ${t.side?btn('본편으로 안내 전환','mainquest'):''}
+      ${t.side||t.followMemory?btn('본편으로 안내 전환','mainquest'):''}
       ${row('흩어진 악보',flags(t.seals)+' / 8')}
       ${score(t)}
       <p>지역 수호자에게 음표 여덟 개를 받고 실습 던전 세 곳을 통과하면 잿불 분화구의 월식의 틈이 열려요.</p>
@@ -168,6 +194,9 @@ export function worldPanel(kind,b){
           return `<div class="line"><div><h3>${job.name}</h3><p>${job.desc}</p><small>${n} / ${job.goal}　·　${job.gold} 골드, ${job.reward}</small></div>
           ${btn(!status?'수락':status===2?'완료':n===job.goal?'보상 받기':'진행 중','job-'+i,true,status===2||status===1&&n<job.goal)}</div>`
         }).join('')}
+        <h3>학생 외전</h3>
+        <p>첫 전직 후, 전직과 수련에서 학생의 기억을 따라가 보세요.</p>
+        ${memories.map((m,i)=>`<div class="line">${mini('rivals',i)}<div><strong>${m.title}</strong><small>${regions[m.region].name} · ${t.memories[i]===3?m.prize:!t.paths[i]?'첫 전직 필요':t.memories[i]?'진행 중':'시작 가능'}</small></div>${i===p.student?btn('전직과 수련','career'):btn('교대','swap-'+i)}</div>`).join('')}
         <h3>마을 이야기</h3>
         ${villagers.map((v,z)=>v?`<div class="line"><div><strong>${v.title}</strong><small>${regions[z].name} · ${v.name}</small></div>${btn(t.favors[z]===2?'완료':t.favors[z]?'계속':'찾아가기','residentgo-'+z,false,t.favors[z]===2)}</div>`:'').join('')}
         ${btn('모험 기록','record')}`

@@ -1,3 +1,4 @@
+import {memories,memoryId} from './heirlooms.js'
 import {isChapter,chapterCount} from './chapters.js'
 import {episode,boons,decide,branchNames,decisionNames,secretAvailable} from './chronicle.js'
 import {students} from './game.js'
@@ -9,6 +10,7 @@ import {beastAtlas} from './sprites.js'
 export function scenesFor(kind,b,expedition){
   const t=b.profile.travel,k=flags(t.seals),z=expedition.lastSeal
   const chapters={
+    memory:[memoryId(b.profile.student,0)],trial:[memoryId(b.profile.student,1)],heirloom:[memoryId(b.profile.student,2)],
     prologue:[0],chapter:[expedition.current?.region],
     seal:[z+8,...[2,5,8].map((count,i)=>k>=count?17+i:null)],
     won:[20+b.stage],rift:expedition.canFinish?[17,18,19,23]:[],
@@ -22,6 +24,9 @@ export const artClass=i=>typeof i==='string'?'ill-'+i:'part'+(Math.floor(i/4)+1)
 const portrait=voice=>{
   const idx=students.findIndex(h=>h.name===voice)
   if(idx>=0)return `<i class="voiceFace face${idx}"></i>`
+  const rival=memories.findIndex(m=>m.boss===voice)
+  if(rival>=0)return '<canvas class="voiceNpc" width="240" height="240" data-sprite="rivals '+rival+'"></canvas>'
+  if(voice==='리엔')return '<i class="voiceFace lien"></i>'
   const n=villagers.findIndex(k=>k&&k.name.endsWith(voice)&&voice)
   const z=bossNames.indexOf(voice)
   const i=voice==='아리아'?24:z>0?regions[z].boss:null

@@ -74,6 +74,8 @@ export function travelData(data,p){
     endings:list(3,i=>t.endings?.[i]===true),
     chapters,bookmark:bookmark(t.bookmark,chapters),
     narrator:list(chapterCount,i=>integer(t.narrator?.[i],5,p.student)),
+    memories:list(6,i=>integer(t.memories?.[i],3)),
+    followMemory:t.followMemory===true,
     paths:list(6,i=>integer(t.paths?.[i],p.level<5?0:p.level<12?2:4)),
     training:list(6,i=>integer(t.training?.[i],3)),
     enrolled:t.enrolled===true,visited,seals,exams,progress,skills,

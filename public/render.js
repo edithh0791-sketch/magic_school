@@ -173,8 +173,8 @@ function drawEnemy(c, e, t, event, hover, locked) {
     glow(c,x,y-size*.48,size*1.03,e.rare?'#ffef669e':'#de66ff77')
     for(let j=0;j<8;j++)star(c,x+Math.sin(t*1.5+j*91)*size*.58,y-size*((t*.64+j*.35)%1),j%2?5:8,'#ffe498')
   }
-  const img = type>=6?art[beastAtlas(e.wild)]:type < 0 ? familiar(event) : art.beasts
-  const r = type>=6?beastRect(e.wild):type < 0 ? [0, 0, 480, 480] : rects[type]
+  const img = e.rival!==undefined?art.rivals:type>=6?art[beastAtlas(e.wild)]:type < 0 ? familiar(event) : art.beasts
+  const r = e.rival!==undefined?frames.rivals[e.rival]:type>=6?beastRect(e.wild):type < 0 ? [0, 0, 480, 480] : rects[type]
   const height = size * (1 + 0.028 * bob) * (e.spell && !air ? 0.91 : 1)
   const w = (height * r[2]) / r[3]
   c.save()

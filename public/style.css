@@ -1583,6 +1583,9 @@ h2::after {
 .illustration.part1{background-image:url(art/pages1.webp)}
 .illustration.part2{background-image:url(art/pages2.webp)}
 .illustration.part3{background-image:url(art/pages3.webp)}
+.illustration.part4{background-image:url(art/pages4.webp)}
+.illustration.part5{background-image:url(art/pages5.webp)}
+.novel .voiceFace.lien{background-image:url(art/pages5.webp);background-size:760% auto;background-position:15.7% 79%}
 .illustration.cell1{background-position:100% 0}
 .illustration.cell2{background-position:0 100%}
 .illustration.cell3{background-position:100% 100%}

@@ -1,3 +1,4 @@
+import {studentStory} from './student-stories.js'
 import {regions,notes,bossNames} from './atlas.js'
 import {students} from './game.js'
 import {locale} from './provinces.js'
@@ -75,6 +76,7 @@ const endingText=[
 export function episode(p,id,student=p.student,endingNumber){
   const t=p.travel,name=students[student].name,d=t.decisions
   const [vow,reply]=vows[student]
+  if(id>=26&&id<44)return studentStory(id,students)
   if(id>=1&&id<=16)return regionChapter((id-1)%8+1,id>8)
   if(id>=20&&id<=22){
     const [title,a,b,c]=exams[id-20]

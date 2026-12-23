@@ -1,3 +1,4 @@
+import {memoryTarget,trialInfo,winMemory} from './heirlooms.js'
 import {residentGoal,updateResident} from './residents.js'
 import {guardianMove} from './patterns.js'
 import { buildWorld, regions, gates, regionAt, home, dist, wildlife, bossNames, notes, COLORS } from './atlas.js'
@@ -8,7 +9,7 @@ import { flags, gearDrop, fishNames } from './progress.js'
 const point=p=>({x:p.x,y:p.y})
 const full=(t,z)=>t.progress[z]>=regions[z].goal
 const closest=(p,list)=>list.reduce((a,b)=>!a||dist(a,p)>dist(p,b)?b:a,null)
-const names={resident:'대화',cub:'구조',prof:'대화',way:'전이석',node:'채집',chick:'데려가기',mill:'풍차',student:'교대',alchemy:'연금술',box:'열기',fish:'낚시',sign:'지도',portal:'던전',school:'실습',tower:'작동',guard:'도전',rift:'월식의 틈',hall:'기숙사',pet:'쓰다듬기'}
+const names={memory:'기억',resident:'대화',cub:'구조',prof:'대화',way:'전이석',node:'채집',chick:'데려가기',mill:'풍차',student:'교대',alchemy:'연금술',box:'열기',fish:'낚시',sign:'지도',portal:'던전',school:'실습',tower:'작동',guard:'도전',rift:'월식의 틈',hall:'기숙사',pet:'쓰다듬기'}
 export const jobs=[
   {name:'포포의 식물 표본',desc:'들판의 재료를 8번 채집하세요.',goal:8,progress:t=>t.harvests,gold:90,reward:'회복 물약 3개',give:p=>p.potions=Math.min(99,p.potions+3)},
   {name:'물속의 별자리',desc:'서로 다른 지역의 물고기 3종을 낚으세요.',goal:3,progress:t=>flags(t.caught),gold:180,reward:'영웅 장화',give:p=>gearDrop(p,4,2,Math.random,2)},
@@ -194,19 +195,23 @@ export class Expedition {
     if(!gate||dist(gate,this.b.hero)>175)return false
     const here=this.nav.nearest({x:gate.x+255,y:gate.y-47})
     const e=this.create(final?8:z,final?24:regions[z].boss,here,true)
-    this.b.zones=[];this.b.projectiles=[]
+    this.startBoss(e)
+    return true
+  }
+  startBoss(e){
+    this.cancel()
+    this.b.zones=[];this.b.projectiles=[];this.b.devices=[];this.b.flowers=[]
     for(const enemy of this.b.enemies)if(enemy.alert)this.resetMob(enemy)
     this.guardian=e
     this.all.push(e)
     this.activeMobs()
     this.b.target=e
     this.b.burst(e,COLORS[e.region],168,'level')
-    this.say(e.name+'이 깨어났습니다!')
-    return true
+    this.say(e.name+' · 전투 시작!')
   }
   defeated(e){
     const {b,t}=this,p=b.profile,z=e.region
-    if(!e.final){
+    if(!e.final&&e.rival===undefined){
       if(!t.book[e.wild])this.say('도감 등록 · '+wildlife[e.wild][0])
       t.book[e.wild]++
     }
@@ -222,6 +227,7 @@ export class Expedition {
     this.truce=6
     b.hero.invincible=1
     b.heal(.35)
+    if(e.rival!==undefined){winMemory(this,e);return}
     this.say(gearDrop(p,e.final?9:z,e.final?3:1,b.rand))
     if(e.final){
       t.timesWon++
@@ -249,6 +255,7 @@ export class Expedition {
   reach(o){return o.size>175?141:108}
   available(o){
     const t=this.t
+    if(o.kind==='memory')return !this.guardian&&this.b.profile.student===o.student&&!!t.memories[o.student]
     if(o.kind==='box')return !t.boxes.includes(o.id)
     if(o.kind==='node')return !(t.gathered[o.id]>t.time)
     if(o.kind==='cub')return t.favors[6]===1&&!(t.cubs&1<<o.order)
@@ -320,9 +327,11 @@ export class Expedition {
   objective(z=this.t.tracking){
     const {b,t,byId:o}=this
     const entry=(title,detail,target)=>({title,detail,target})
-    if(this.guardian)return entry(this.guardian.name,'공격과 회피로 수호자 진정시키기',this.guardian)
+    if(this.guardian)return entry(this.guardian.name,this.guardian.rival!==undefined?trialInfo(this.guardian):'공격과 회피로 수호자 진정시키기',this.guardian)
     const side=residentGoal(this)
     if(side)return side
+    const studentQuest=memoryTarget(this)
+    if(studentQuest)return studentQuest
     if(!t.enrolled)return entry(regions[0].title,'오르 교수와 대화하기',o.prof)
     if(t.finale===1)return entry('다시 울리는 종','오르 교수에게 마지막 악보 전하기',o.prof)
     if(t.finale===2)return entry('별을 잇는 졸업생','교내 의뢰와 수집 도전하기',o.hall)
@@ -385,6 +394,10 @@ export class Expedition {
     h.move=false
     if(o.kind!=='fish'&&updateResident(this,o.id))return true
     switch(o.kind){
+      case 'memory':
+        t.memories[p.student]=Math.max(2,t.memories[p.student])
+        this.open('trial',o)
+        break
       case 'prof':
         if(t.finale===1){
           t.finale=2

@@ -1,3 +1,4 @@
+import {attuned,trialAction,trialFactor} from './heirlooms.js'
 import {classId,newStudents,skillAt,jobLabel,discipline} from './classes.js'
 import {deviceStep,resolvePulse,classAttack,activate} from './techniques.js'
 import { pick, validEvent, missions, seeded } from './events.js'
@@ -589,6 +590,8 @@ export class Battle {
     if (this.state !== 'battle') return
     if (h.counter > 0) {
       h.counter = 0
+      trialAction(this,'counter')
+      if(attuned(this.profile))h.cd[1]=0
       this.heal(0.25)
       this.slash(315, 190, '#ffcb39')
       this.notify('hint', '황금 반격!')
@@ -613,7 +616,9 @@ export class Battle {
     if (e.hp <= 0 || this.state !== 'battle') return
     if (this.field) this.field.provoke(e)
     const crit = this.rand() < this.critChance
-    const amount = Math.round(damage * this.power * (crit ? (this.passive==='crush'?1.95:1.6) : 1))
+    if(e.rival!==undefined)trialAction(this,'hit')
+    const frostBonus=e.freeze>0&&this.hero.student===0&&attuned(this.profile)?1.3:1
+    const amount = Math.round(damage * frostBonus*trialFactor(e)*this.power * (crit ? (this.passive==='crush'?1.95:1.6) : 1))
     e.hp = Math.max(0, e.hp - amount)
     e.flash = 0.13
     if (!e.boss && !e.charge) {
@@ -721,6 +726,7 @@ export class Battle {
     if(i===0&&this.passive==='rapid')h.cd[0]*=.84
     if([1,2,7,8].includes(i)&&this.passive==='swift')h.cd[i]*=.88
     h.mp -= s.mp
+    trialAction(this,'cast',i)
     if (i !== 6) h.last = i
     if(this.field&&target&&(s.mode==='turret'||(h.student===5&&i===1)))this.field.provoke(target)
     if (i <= 2) {
@@ -738,7 +744,7 @@ export class Battle {
         for(let j=0;j<(i?7:1);j++){
           const aim=targets[j%targets.length],a=angle(h,aim)+(i?(j-3)*.3:0)
           this.projectiles.push({x:h.x,y:h.y,a,speed:i?780:970,aim,kind:'arrow',life:2,
-            damage:(i?31:29)*mult,age:0,bounce:!i&&(h.awake||h.shot%4===0)})
+            damage:(i?31:29)*mult,age:0,bounce:!i&&(h.awake||h.shot%(attuned(this.profile)?2:4)===0)})
         }
       }else if(i===2){
         this.zones.push({x:target.x,y:target.y,r:205,life:.45,max:.45,kind:'thorn',damage:136*mult})
@@ -1018,6 +1024,7 @@ export class Battle {
         if (b.age > 0.12 || b.kind === 'star') b.a = angle(b, b.aim)
         advance(b, b.a, b.speed * dt)
         if (distance(b, b.aim) < b.aim.size * 0.32 + 6) {
+          if(b.device&&b.aim.rival!==undefined)trialAction(this,'device')
           this.hit(b.aim, b.damage, b.kind === 'ice')
           if(b.splash){
             this.burst(b.aim,'#ff9e43',99,'shock')

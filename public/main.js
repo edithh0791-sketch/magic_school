@@ -1,3 +1,4 @@
+import {trackMemory,rivalBattle} from './heirlooms.js'
 import {Reader,scenesFor} from './reader.js'
 import {promote,classId,practiceNeeded} from './classes.js'
 import {skillIcon} from './career-panel.js'
@@ -184,7 +185,7 @@ function enterWorld(home=false) {
   expedition.enter(home)
   logs = []
   $('banner').hidden = true
-  message(profile.travel.enrolled?'흩어진 음표를 모아 보세요.':'아스텔 마법학교에 오신 걸 환영해요!')
+  message(expedition.objective().detail)
   message('목표를 누르거나 V로 길을 찾아보세요.')
   save()
   close()
@@ -489,6 +490,8 @@ $('veil').onclick = (e) => {
       break
     case 'swap':
       if(b.field?.fighting){close();banner('전투가 끝난 뒤 교대해 주세요');return}
+      if(!b.field||!Number.isInteger(Number(key))||!b.profile.travel.skills[Number(key)])return
+      profile.travel.followMemory=false
       const health=b.hero.hp/b.hpMax
       profile.student = Number(key)
       b.hero.hp=b.hpMax*health
@@ -751,8 +754,11 @@ function worldAction(verb,key){
     case 'read':
       if(t.chapters.includes(i)){reader.begin([i],'library',true);open('story')}
       break
-    case 'mainquest':t.side=0;save();open('journey');break
+    case 'memo':trackMemory(f);break
+    case 'duel':close();if(!rivalBattle(f))banner('기억의 주인에게 다가가세요');break
+    case 'mainquest':t.followMemory=false;t.side=0;save();open('journey');break
     case 'residentgo':
+      t.followMemory=false
       close()
       if(t.favors[i]===1&&solveAsWalk(i)){t.side=i;f.navigate()}
       else f.go(f.byId['resident'+i],true)
@@ -765,6 +771,7 @@ function worldAction(verb,key){
     case 'favor':
       if(finish(f,i)){sound.play('level');open('friendship');break}
       if(accept(f,i)){
+        t.followMemory=false
         if(solveAsWalk(i)){close();f.navigate()}
         else open('activity')
       }
@@ -800,7 +807,7 @@ function worldAction(verb,key){
     case 'walkpin':close();f.go(f.pin);break
     case 'walk':close();f.go(f.byId[key],true);break
     case 'warp':close();if(!f.warp(i))banner('전투가 끝난 뒤 전이할 수 있어요');break
-    case 'track':t.tracking=i;save();open('journey');break
+    case 'track':t.followMemory=false;t.side=0;t.tracking=i;save();open('journey');break
     case 'fight':close();if(!f.challenge(i))banner('수호자에게 다가가서 도전하세요');break
     case 'enroll':f.enroll();open('journey');break
     case 'navigate':close();f.navigate();break

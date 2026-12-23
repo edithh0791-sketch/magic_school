@@ -1,3 +1,4 @@
+import {attuned} from './heirlooms.js'
 import {classId,discipline,practiceNeeded} from './classes.js'
 import {dist} from './atlas.js'
 const tau=Math.PI*2
@@ -10,8 +11,8 @@ export function volley(b,target,count,damage,kind,spread=280,options={}){
     b.projectiles.push({x:h.x,y:h.y,a,speed:kind==='shot'?715:907,aim,kind,damage,age:0,life:2.3,...options})
   }
 }
-function turret(b,p,n,damage,color,range=540){
-  b.devices.push({x:p.x,y:p.y,n,damage,color,range,cd:.25,life:n*.83+1})
+function turret(b,p,n,damage,color,range=540,splash=false){
+  b.devices.push({splash,x:p.x,y:p.y,n,damage,color,range,cd:.25,life:n*.83+1})
 }
 function pulse(b,center,n,damage,r,color,delay=.5,settings={}){
   for(let i=0;i<n;i++){
@@ -32,7 +33,7 @@ export function deviceStep(b,dt){
     if(!aim)return true
     item.cd=b.passive==='machine'?.6:.75
     b.projectiles.push({x:item.x,y:item.y,a:Math.atan2(aim.y-item.y,aim.x-item.x),speed:792,aim,kind:'shot',
-      color:item.color,damage:item.damage,age:0,life:1.5})
+      color:item.color,device:true,splash:item.splash,damage:item.damage,age:0,life:1.5})
     return --item.n>0
   })
 }
@@ -78,7 +79,7 @@ export function classAttack(b,i,target,mult){
       b.slash(185,173*mult,'#e091ff',true)
     }else if(i===2)volley(b,target,7,28*mult,'dagger')
     else{
-      h.invincible=2.5;h.fury=4;h.haste=4
+      h.invincible=2.5;h.fury=attuned(b.profile)?7:4;h.haste=4
       b.heal(.13)
       b.burst(h,'#bb77ff',178,'heal')
     }
@@ -87,6 +88,7 @@ export function classAttack(b,i,target,mult){
     if(i===1){
       volley(b,target,5,37*mult,'music',0)
       h.mp=Math.min(b.mpMax,h.mp+7)
+      if(attuned(b.profile))b.heal(.05)
     }else if(i===2)pulse(b,target,3,65*mult,228,'#47e1d6',.44)
     else if(i===3){
       b.heal(.22)
@@ -96,7 +98,7 @@ export function classAttack(b,i,target,mult){
     if(!i)volley(b,target,1,(++h.shot%4===0||h.awake?73:43)*mult,'shot',0,{splash:true})
     if(i===1){
       b.burst(h,'#ffee9d',79)
-      turret(b,{x:h.x-h.face*68,y:h.y-19},9,34*mult,'#ffe56c',670)
+      turret(b,{x:h.x-h.face*68,y:h.y-19},9,34*mult,'#ffe56c',670,attuned(b.profile))
     }else if(i===2)pulse(b,target,3,79*mult,212,'#ff973a',.33,{scatter:true})
     else if(i===3){
       b.heal(.27)

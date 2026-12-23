@@ -1,4 +1,5 @@
 // World distances use the same coordinates as combat. Roads, markers and the map share this data.
+import {memories} from './heirlooms.js'
 import {seeded,pick} from './events.js'
 export const W=14400,H=10800
 export const regions=[
@@ -193,6 +194,18 @@ export function buildWorld(){
         scatter(p.x,p.y,native?'biome':'props',native?z-1:index,20+rnd()*65,0,0,rnd()<.5)
       }
     }
+  }
+  // Pick sites after scattering the field so older exploration saves keep their landmarks.
+  for(const [student,quest] of memories.entries()){
+    const {x,y}=regions[quest.region]
+    let best=null,clearance=-1
+    for(let i=0;i<380;i++){
+      const p={x:x+(rnd()-.5)*3690,y:y+(rnd()-.5)*2470}
+      if(dist(p,{x,y})<860||ponds.some(o=>inside(p,o,300)))continue
+      const gap=Math.min(...objects.map(o=>dist(p,o)-o.size*.4),...walls.map(o=>dist(p,o)-o.rx),...reserved.map(o=>dist(p,o)-60))
+      if(gap>clearance){best=p;clearance=gap}
+    }
+    add('memory'+student,'memory',best.x,best.y,quest.site,133,{student})
   }
   return {decor,objects,dens,ponds,roads,walls,byId:Object.fromEntries(objects.map(o=>[o.id,o]))}
 }

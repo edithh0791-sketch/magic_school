@@ -3,7 +3,7 @@ export const art = {}
 export async function preload() {
   await Promise.all(
     [
-      'classphoto','noa-awake','isol-awake','theo-awake',
+      'classphoto','rivals','noa-awake','isol-awake','theo-awake',
       'noa','isol','theo','knives','bard','cannon',
       'biome','landmarks','folk','wild','wild2','props','places','trees','terrain','boss','sena','ranger','sena-awake',
       'lumi',

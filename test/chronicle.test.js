@@ -13,7 +13,7 @@ test('Every illustrated chapter, speaker, and alternative student opening is rea
     const t=p.travel
     const reader=new Reader(p)
     intros.add(episode(p,0).pages[0].text)
-    for(let id=0;id<26;id++){
+    for(let id=0;id<chapterCount;id++){
       const scene=episode(p,id)
       assert.ok(scene?.pages.length>=3,'chapter '+id)
       assert.ok(scene.title&&scene.volume)

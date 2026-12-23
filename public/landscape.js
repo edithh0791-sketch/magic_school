@@ -77,7 +77,7 @@ function drawObject(c,f,o,active,quest,t){
   const pulse=Math.sin(t*3+x*.13)
   const dy=kind==='pet'||kind==='chick'?Math.max(0,pulse)*6:0
   const h=size*(o.npc<3?1+pulse*.015:1)
-  const img=kind==='resident'?['folk',o.region-1]:kind==='cub'?['folk',5]:kind==='node'?['campus-sprites',o.npc]:o.type!==undefined?[beastAtlas(o.type),o.type%12]:icons[kind]
+  const img=kind==='memory'?['rivals',o.student]:kind==='resident'?['folk',o.region-1]:kind==='cub'?['folk',5]:kind==='node'?['campus-sprites',o.npc]:o.type!==undefined?[beastAtlas(o.type),o.type%12]:icons[kind]
   shadow(c,x,y,size*.46)
   if(active||quest)oval(c,x,y,Math.min(99,size*.58),19,active?'#74fff65d':'#ffe27f5d',active?'#eaffff':'#fff8ac',3)
   const way=kind==='way',lit=way?f.t.visited[o.region]:kind==='tower'&&f.t.progress[o.region]>o.order
@@ -97,7 +97,7 @@ function drawObject(c,f,o,active,quest,t){
     star(c,x+h*.24,y-h+4,10+pulse*4,'#fdffbe',4,t*.25)
     star(c,x+h*.24,y-h+4,6,'#fff')
   }
-  if(!(active||quest||['prof','resident','cub','alchemy','student','portal','school','hall','guard','rift','way','fish','chick','tower'].includes(kind)))return
+  if(!(active||quest||['prof','resident','memory','cub','alchemy','student','portal','school','hall','guard','rift','way','fish','chick','tower'].includes(kind)))return
   const baseline=y-h-17
   const name=kind==='way'&&!lit?'잠든 전이석':o.name
   label(c,name,x,baseline,19,active?'#9effff':quest?'#ffef81':'#fff9dc','#3e2a32')
