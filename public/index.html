@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
-  <title>아스텔 마법학교 · 별의 실습</title>
+  <title>아스텔 마법학교 · 별의 악보</title>
   <link rel="icon" href="./star.svg">
-  <link rel="preload" href="art/garden.webp" as="image">
+  <link rel="preload" href="art/places.webp" as="image">
   <link rel="preload" href="art/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
   <main id="game">
-    <canvas id="world" aria-label="전투 필드. WASD로 이동하고 Z로 공격하세요. H로 조작법을 엽니다."></canvas>
+    <canvas id="world" aria-label="모험 필드. WASD로 이동하고 G로 상호작용하세요. Z로 공격하세요. H로 조작법을 엽니다."></canvas>
     <div class="vignette"></div>
     <div id="hud" hidden>
       <button id="player" data-open="bag" aria-label="학생 능력치와 가방">
@@ -37,17 +37,21 @@
           </svg>
           <h1 id="place"></h1>
         </div>
+        <div id="clock" hidden></div>
         <div class="wave">WAVE <b id="wave"></b><i>/</i>3</div>
       </section>
       <nav>
         <button data-open="bag" aria-label="가방 (I)"><i class="item i0"></i><span>가방</span></button>
         <button data-open="book" aria-label="마법서 (K)"><i class="item i1"></i><span>마법서</span></button>
-        <button data-open="school" aria-label="학교 (M)"><i class="item i8"></i><span>학교</span></button>
+        <button data-open="school" aria-label="학교와 실습 (T)"><i class="item i8"></i><span>학교</span></button>
         <button data-open="settings" aria-label="설정 및 일시정지 (Esc)">
           <svg viewBox="0 0 24 24" fill="none" stroke="#ffedbb" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3h2l.7 2.1 2 .9 2.1-1 1.8 1.8-1 2.1.9 2L22 11v2l-2.5.8-.9 2 1 2.1-1.8 1.8-2.1-1-2 .9L13 22h-2l-.8-2.4-2-.9-2.1 1-1.8-1.8 1-2.1-.9-2L2 13v-2l2.4-.8.9-2-1-2.1L6.1 4.3l2.1 1 2-.8Z"/><circle cx="12" cy="12" r="3"/></svg><span>설정</span>
         </button>
       </nav>
       <button id="quest" data-open="quest"><i class="item i5"></i><div><strong id="questTitle"></strong><div id="goal"></div><small id="mission" hidden></small></div></button>
+      <button id="minimap" data-open="map" aria-label="세계 지도 (M)" hidden><canvas width="250" height="250"></canvas><b>N</b><span>세계 지도　M</span></button>
+      <button id="use" hidden></button>
+      <div id="bossHP" hidden><b></b><span></span></div>
       <div id="combo" hidden></div>
       <div id="banner" role="status" hidden></div>
       <div id="joystick"><i></i></div>
@@ -59,7 +63,8 @@
       <div id="campusbar" hidden><button data-open="school">실습 입장</button><button data-open="student">학생 교대</button><button id="interact">대화 [E]</button></div>
       <div id="hotbar" role="group" aria-label="전투 기술"></div>
       <aside id="controls">
-        <div><kbd>W A S D</kbd> 이동</div><div><svg viewBox="0 0 20 26"><rect x="2" y="1" width="16" height="24" rx="8" stroke="white" stroke-width="2" fill="none"/><path d="M9 2Q2 3 3 12H9Z" fill="#ffdf89"/></svg> 기본 공격</div>
+        <div><kbd>W A S D</kbd> 이동</div><div id="enemyControl"><svg viewBox="0 0 20 26"><rect x="2" y="1" width="16" height="24" rx="8" stroke="white" stroke-width="2" fill="none"/><path d="M9 2Q2 3 3 12H9Z" fill="#ffdf89"/></svg> 기본 공격</div>
+        <div id="interactControl" hidden><kbd>G</kbd> 상호작용　<kbd>V</kbd> 길 찾기</div>
         <button data-open="help"><span>?</span> 조작법 <kbd>H</kbd></button>
       </aside>
       <div id="xp"><span></span><b></b></div>

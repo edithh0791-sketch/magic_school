@@ -1385,3 +1385,120 @@ h2::after {
     left: 0.75em;
   }
 }
+
+/* The overworld reuses the battle HUD and leaves the middle of the field playable. */
+.bunny .spell-image { background-image:url(art/ranger.webp) }
+.bunny .portrait div { background-image:url(art/sena.webp),radial-gradient(#fff7db,#88c694);background-position:18% 9%,center }
+.bunny.awakened .portrait div { background-image:url(art/sena-awake.webp),radial-gradient(#fffbd6,#f9b155) }
+.line .student2 {background-image:url(art/sena.webp)}
+#clock {
+  display:inline-block;border:1px solid #d5b26b;background:#182548d4;box-shadow:var(--shadow);
+  padding:.15em 1.1em .24em;border-radius:0 0 1em 1em;color:#fff6bf;font-weight:800;font-variant-numeric:tabular-nums;margin-top:-.1em
+}
+#minimap {
+  top:9.35em;left:2em;border-radius:50%;width:9.45em;height:9.45em;
+  border:.2em solid transparent;background:linear-gradient(#111e40,#172642) padding-box,var(--metal) border-box;
+  box-shadow:0 0 0 .1em #5b3926,0 .2em .8em #18203991
+}
+#minimap canvas {
+  display:block;width:100%;height:100%;border-radius:50%;background:#526489;
+  border:.29em solid #1b2645;outline:.07em solid #ffde8b;outline-offset:-.27em
+}
+#minimap b,#minimap span {
+  position:absolute;left:50%;transform:translateX(-50%);white-space:nowrap;
+  font-weight:850;text-shadow:var(--edge);color:#ffe5a7
+}
+#minimap b {top:-.61em;font-size:1.12em}
+#minimap span{
+  bottom:-.78em;display:block;color:#fff5cc;font-size:.89em;
+  background:linear-gradient(#304e7b,#111933);border:1.6px solid #f7c25c;border-radius:1em;padding:.26em .77em
+}
+#use {
+  bottom:10.7em;left:50%;transform:translateX(-50%);border:.17em solid #ffe493;
+  background:linear-gradient(#325281f7,#17223ee8);border-radius:2em;min-width:9em;font-size:1.03em;
+  padding:.6em 1.3em;font-weight:820;box-shadow:var(--shadow)
+}
+#bossHP {
+  top:8.4em;left:50%;transform:translateX(-50%);width:min(30em,40%);
+  height:1.64em;text-align:center;border:2px solid #ffdc7e;background:#251830;
+  box-shadow:var(--shadow);border-radius:.9em;overflow:hidden
+}
+#bossHP b {display:block;height:100%;background:linear-gradient(#ffae9d,#eb4561 46%,#ae1b46 88%)}
+#bossHP span {position:absolute;inset:0;line-height:1.48em;font-weight:850}
+.explore #controls {gap:.4em}
+.explore #enemyControl {display:none}
+.explore #quest {width:18.6em}
+.explore #mission {color:#a4f1ff}
+.explore #codex {color:#ffe496}
+.explore #quest:hover #mission {color:#fff7cd}
+#panel[data-page=map] { width:min(66em,95vw) }
+#panel[data-page=guide] {width:min(53em,93vw)}
+#panel[data-page=graduation] {width:min(41em,93vw)}
+.maplayout {display:grid;grid-template-columns:minmax(0,2.3fr) minmax(14em,1fr);gap:1.3em;align-items:center}
+.chart {position:relative;border:.12em solid #ffcb6c;box-shadow:var(--shadow);border-radius:1em;overflow:hidden;margin-bottom:.7em;isolation:isolate}
+#chart {width:100%;display:block;cursor:crosshair}
+.pin {
+  position:absolute;transform:translate(-50%,.38em);white-space:nowrap;
+  background:#313653e0;border:1.5px solid #ffdda4;border-radius:2em;padding:.15em .67em;
+  font-size:.94em;font-weight:850;text-shadow:var(--edge);box-shadow:var(--shadow)
+}
+.pin.lit {color:#a3ffff}
+.pin.chosen {background:linear-gradient(#fff5b0,#ffc45c);color:#5b310d;border-color:#fffbd3;text-shadow:none}
+.flag {position:absolute;transform:translate(-50%,-50%);color:white;text-shadow:var(--edge);font-size:1.9em;pointer-events:none}
+.mapInfo> * + * {margin-top:.72em}
+.mapInfo button.action {font-size:.89em}
+.sites {display:grid;grid-template-columns:1fr 1fr;gap:.46em}
+.content .sites button.action {font-size:.82em;padding:.51em .2em}
+.smallArt {width:5.9em;height:5.9em;flex-shrink:0;filter:drop-shadow(0 .26em .25em #0d0e2177)}
+.dialogue .smallArt {width:7.5em;height:7.5em}
+.score{display:flex;align-items:center;gap:.33em;justify-content:space-between;padding:.7em;background:#101a35ab;border-radius:.86em}
+.score button{display:flex;flex-direction:column;align-items:center;
+  background:linear-gradient(#354674,#233057);width:12%;padding:.3em 0;border-radius:.45em;color:#d1d4ed}
+.score .found{background:linear-gradient(#fbe594,#ffb548);color:#693c15}
+.score button b{font-size:1.7em;line-height:1.24}
+.score button span{font-size:.78em;white-space:nowrap}
+.compendium {display:grid;grid-template-columns:repeat(2,1fr);gap:.76em}
+.compendium article{
+  display:flex;align-items:center;gap:.8em;padding:.66em .72em;background:#101a37b5;border-radius:.89em;
+  border:1px solid #7a94d443;font-size:.94em
+}
+.compendium article.known {background:#2d4471a8;border-color:#ffdd784c}
+.compendium article:not(.known) canvas {filter:saturate(.52);opacity:.8}
+.compendium p {font-size:.89em}
+.content .r0 {color:#f5f4ee}
+.content .r1 {color:#65e2ff}
+.content .r2 {color:#eba0ff}
+.content .r3 {color:#ffc565}
+#gauge {height:2.5em;border-radius:.5em;box-shadow:inset 0 .25em 1em #121e58;background:linear-gradient(90deg,#2661a4,#22bce9,#2661a4);position:relative}
+#gauge div {position:absolute;top:0;bottom:0;width:25%;background:#6ce089;border:2px solid #dcff81}
+#needle {position:absolute;width:.45em;background:#fffbc6;box-shadow:0 0 .6em #19375d;border:1px solid #8e573b;height:130%;top:-15%;left:0;transform:translateX(-50%);border-radius:.3em}
+@media (max-width:850px),(pointer:coarse),(max-aspect-ratio:21/20) {
+  #minimap {width:8.5em;height:8.5em;top:13.5em;left:1.7em}
+  #use{font-size:1.28em;bottom:23%}
+  .explore #log {top:9em;left:1.1em}
+  #bossHP{top:8em}
+}
+@media (max-aspect-ratio:3/4) {
+  .explore #location {top:9.2em;left:50%;font-size:.9em}
+  .explore #quest{top:15em;font-size:1.02em;width:20em}
+  .explore #log{top:11em;font-size:.93em}
+  #minimap {top:15.2em;width:11em;height:11em;left:1.7em}
+  #bossHP{top:24em;width:55%;font-size:1.2em}
+  #use{bottom:27%;font-size:1.44em}
+}
+@media (max-width:670px){
+ .maplayout,.compendium {grid-template-columns:1fr}
+ .maplayout{gap:.64em}
+ .pin {font-size:clamp(10px,2.67vw,14px);padding:.22em .41em}
+ .dialogue .smallArt {width:5.4em;height:5.4em}
+ .content button.action{padding:.6em .43em}
+ .sites{grid-template-columns:repeat(3,1fr)}
+}
+@media (max-height:520px) and (min-aspect-ratio:13/10){
+  #minimap{width:7em;height:7em}
+  #use{bottom:24%}
+}
+
+.sites.resources{grid-template-columns:repeat(3,1fr)}
+.content .sites.resources button{font-size:.78em;white-space:nowrap}
+.content .maplayout #chart{touch-action:manipulation}

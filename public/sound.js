@@ -34,12 +34,15 @@ export class Sound {
   }
   play(action, id) {
     if (!this.prefs.sound || !this.audio) return
-    if (action === 'cast') {
+    if(action==='tone'){
+      const f=[523.25,587.33,659.26,698.46,783.99,880,987.77,1046.5][id]
+      if(f){this.note(f,1.35,.21);this.note(f*2,.64,.048)}
+    }else if (action === 'cast') {
       const f = [900, 1350, 170, 720, 523, 310, 660][id]
       this.note(f, 0.25, 0.14, 0, 'triangle', id === 5 ? 70 : f * 1.65)
       if (id === 3 || id === 4 || id === 6)
         [1, 1.25, 1.5, 2].forEach((r, i) => this.note(f * r, 0.69, 0.12, i * 0.084))
-    } else if (action === 'kill') {
+    } else if (action === 'kill'||action==='pickup') {
       this.note(1120, 0.21, 0.08)
       this.note(1460, 0.24, 0.07, 0.075)
     } else if (action === 'hurt' || action === 'meteor') this.note(145, 0.46, 0.23, 0, 'triangle', 32)

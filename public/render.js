@@ -1,6 +1,8 @@
 import { art, oval, star, glow, seal, item, familiar, PI, TAU } from './art.js'
 import { elements, locations, seeded } from './events.js'
-import { clamp } from './game.js'
+import { clamp,students } from './game.js'
+import { frames,beastAtlas,beastRect,label,shadow } from './sprites.js'
+import { Landscape } from './landscape.js'
 
 const rects = [
   [62, 83, 407, 378],
@@ -36,14 +38,9 @@ const wolfFrames = [
   [0, 663, 668, 580],
   [728, 620, 439, 633],
 ]
-const campusRects = [
-  [8, 4, 460, 522],
-  [520, 1, 522, 524],
-  [1043, 1, 490, 525],
-  [8, 553, 473, 439],
-  [522, 552, 482, 434],
-  [1033, 550, 494, 445],
-]
+const campusRects=frames['campus-sprites']
+const moonFrames=[[52,0,480,625],[620,0,582,615],[0,631,611,623],[781,625,362,629]]
+const bowFrames=[[65,1,457,625],[656,1,541,618],[18,635,575,611],[793,628,335,619]]
 function drawPoint(c, p, t, active) {
   const rect = campusRects[p.id],
     height = p.size * (1 + (p.material ? 0 : Math.sin(t * 3 + p.x) * 0.018)),
@@ -58,39 +55,18 @@ function drawPoint(c, p, t, active) {
 }
 const rand = seeded(3334)
 const dust = Array.from({ length: 90 }, () => [rand() * 1440, rand() * 820, rand(), rand() * 6])
-function label(c, s, x, y, size, color = '#fff', stroke = '#292036', bold = 800) {
-  c.save()
-  c.textAlign = 'center'
-  c.textBaseline = 'middle'
-  c.font = bold + ' ' + size + 'px Pretendard,sans-serif'
-  c.lineWidth = size * 0.21
-  c.lineJoin = 'round'
-  c.strokeStyle = stroke
-  c.strokeText(s, x, y)
-  c.fillStyle = color
-  c.fillText(s, x, y)
-  c.restore()
-}
-function shadow(c, x, y, r) {
-  c.save()
-  c.translate(x, y)
-  c.scale(1, 0.31)
-  glow(c, 0, 0, r * 1.45, '#271a25a1')
-  oval(c, 0, 1, r * 0.76, r * 0.62, '#44182b29')
-  c.restore()
-}
 function heroSprite(c, h, t) {
   const frame = h.attack ? 2 : h.move ? (h.back && !h.dash ? 3 : 1) : 0
   const jump = h.move ? Math.abs(Math.sin(h.walk)) * 9 : Math.sin(t * 3) * 1.8
   const height = (frame === 1 ? 125 : 139) + jump * 0.24 + (h.awake ? 14 : 0)
-  const r = (h.awake ? awakeFrames[h.student] : h.student ? wolfFrames : heroFrames)[frame],
+  const r = (h.student===2?(h.awake?moonFrames:bowFrames):h.awake ? awakeFrames[h.student] : h.student ? wolfFrames : heroFrames)[frame],
     w = (r[2] / r[3]) * height
   c.save()
   c.translate(h.x, h.y - jump + 3)
   c.scale(h.face, 1)
   if (h.flash > 0) c.filter = 'brightness(1.8) saturate(0.3)'
   if (h.move && !h.attack) c.rotate(0.04 * Math.sin(h.walk * 2))
-  const sheet = (h.student ? 'kael' : 'lumi') + (h.awake ? '-awake' : '')
+  const sheet = students[h.student].art + (h.awake ? '-awake' : '')
   c.drawImage(art[sheet], ...r, -w * (frame === 0 ? 0.56 : 0.51), -height, w, height)
   c.restore()
 }
@@ -138,7 +114,7 @@ function drawHero(c, h, t) {
     )
   if (!h.move && !h.attack && !h.dash) {
     const y = h.y - (h.awake ? 176 : 157) + Math.sin(t * 3) * 2
-    label(c, h.student ? '카엘' : '루미', h.x, y - 14, 18, '#fff9cd')
+    label(c, students[h.student].name, h.x, y - 14, 18, '#fff9cd')
     c.save()
     c.translate(h.x, y + 2)
     c.beginPath()
@@ -157,7 +133,7 @@ function drawHero(c, h, t) {
 function drawEnemy(c, e, t, event, hover, locked) {
   const { x, y, size, type } = e
   const phase = t * 3.6 + e.offset
-  const air = type === 2 || type === 4 || type < 0
+  const air = [3,6,8,16,18,21,24].includes(e.wild)||type === 2 || type === 4 || type < 0
   const jump = air ? 17 + 7 * Math.sin(phase * 1.3) : Math.max(0, Math.sin(phase)) * 4
   const bob = e.freeze ? 0 : Math.sin(phase)
   shadow(c, x, y, size * 0.54)
@@ -167,8 +143,12 @@ function drawEnemy(c, e, t, event, hover, locked) {
     glow(c, x, y - size * 0.65, size * 0.95, color + 'a0')
     seal(c, x, y - size * 0.68, size * 0.6, -t * 0.6, color, event.crest)
   }
-  const img = type < 0 ? familiar(event) : art.beasts
-  const r = type < 0 ? [0, 0, 480, 480] : rects[type]
+  if(e.boss||e.rare){
+    glow(c,x,y-size*.48,size*1.03,e.rare?'#ffef669e':'#de66ff77')
+    for(let j=0;j<8;j++)star(c,x+Math.sin(t*1.5+j*91)*size*.58,y-size*((t*.64+j*.35)%1),j%2?5:8,'#ffe498')
+  }
+  const img = type>=6?art[beastAtlas(e.wild)]:type < 0 ? familiar(event) : art.beasts
+  const r = type>=6?beastRect(e.wild):type < 0 ? [0, 0, 480, 480] : rects[type]
   const height = size * (1 + 0.028 * bob) * (e.spell && !air ? 0.91 : 1)
   const w = (height * r[2]) / r[3]
   c.save()
@@ -184,6 +164,8 @@ function drawEnemy(c, e, t, event, hover, locked) {
     oval(c, x, y - size * 0.43, size * 0.55, size * 0.63, '#77e2ff77', '#abfbff', 2)
     label(c, '빙결', x, y - size * 0.4, 17)
   }
+  if(e.stun>.5)label(c,'✦ ✦ ✦',x,y-size*.76,17,'#ffffad')
+  if(type>=6&&!e.alert&&!hover&&!locked&&!e.rare)return
   const bw = e.boss ? 136 : type < 0 ? 92 : 64,
     bh = e.boss ? 10 : 7,
     by = y - size - (air ? 36 : 18)
@@ -202,7 +184,7 @@ function drawEnemy(c, e, t, event, hover, locked) {
   c.beginPath()
   c.roundRect(x - bw / 2, by, (bw * e.hp) / e.max, bh, 4)
   c.fill()
-  if (hover || type < 0 || locked) label(c, e.name, x, by - 14, 16, type < 0 ? '#ffefa7' : '#fff')
+  if (hover || type < 0 || locked||e.rare||e.boss) label(c, e.name, x, by - 14, 16, type < 0||e.rare||e.boss ? '#ffefa7' : '#fff')
   if (e.spell) label(c, '!', x + bw * 0.5 + 10, by + 3, 24, '#ffce48', '#97251a', 950)
 }
 function danger(c, e) {
@@ -243,11 +225,43 @@ function danger(c, e) {
   }
   c.restore()
 }
+function markedZone(c,z,t){
+  const {x,y,r,kind}=z,p=1-z.life/z.max
+  c.save()
+  c.translate(x,y)
+  if(kind==='beam'){
+    c.rotate(z.angle)
+    c.fillStyle='#f3283d45';c.strokeStyle='#ed2837';c.lineWidth=3
+    c.fillRect(-r,-z.width,2*r,z.width*2)
+    c.strokeRect(-r,-z.width,2*r,z.width*2)
+    c.fillStyle='#ff493c91'
+    c.fillRect(-r,-z.width*p,2*r,z.width*2*p)
+    c.fillStyle='#ffed8e'
+    c.fillRect(-r,-2,2*r,4)
+    for(let i=0;i<12;i++)star(c,(i/12-.5)*2*r,0,8,'#fffbdf',4,t)
+  }else if(kind==='ring'){
+    c.beginPath()
+    c.arc(0,0,r,0,TAU)
+    c.moveTo(z.inner,0);c.arc(0,0,z.inner,0,TAU,true)
+    c.fillStyle='#204aff55';c.fill()
+    c.strokeStyle='#90ffff';c.lineWidth=4;c.stroke()
+    oval(c,0,0,z.inner+(r-z.inner)*p,z.inner+(r-z.inner)*p,null,'#fff6dd',6)
+  }else if(kind==='shelter'){
+    oval(c,0,0,r,r,'#ffdb417d','#ffff85',4)
+    seal(c,0,0,r,t,'#fff6af')
+    label(c,'♪',0,-12,63,'#fff892','#9b5521')
+    label(c,'안전 지대',0,39,20,'#fffde5','#6f4411')
+    c.beginPath()
+    c.arc(0,0,r+10,-PI/2,-PI/2+TAU*p)
+    c.lineWidth=8;c.strokeStyle='#f8bd39';c.stroke()
+  }
+  c.restore()
+}
 function bullet(c, b, t) {
   c.save()
   c.translate(b.x, b.y - (b.kind === 'enemy' ? 18 : 42))
   c.rotate(b.a)
-  const color = b.kind === 'enemy' ? '#ff264b' : b.kind === 'ice' ? '#388bff' : '#00e5ff'
+  const color = b.kind==='arrow'?'#38ff88':b.kind === 'enemy' ? '#ff264b' : b.kind === 'ice' ? '#388bff' : '#00e5ff'
   c.shadowColor = color
   c.shadowBlur = 12
   const g = c.createLinearGradient(-84, 0, 0, 0)
@@ -259,7 +273,13 @@ function bullet(c, b, t) {
   c.lineTo(1, -11)
   c.lineTo(1, 11)
   c.fill()
-  if (b.kind === 'ice') {
+  if(b.kind==='arrow'){
+    c.beginPath()
+    c.moveTo(27,0);c.lineTo(-10,-12);c.lineTo(0,0);c.lineTo(-10,12);c.closePath()
+    c.fillStyle='#ebffcc';c.fill()
+    c.strokeStyle='#61da48';c.lineWidth=2;c.stroke()
+    star(c,-34,0,9,'#aaffa8')
+  }else if (b.kind === 'ice') {
     c.beginPath()
     c.moveTo(22, 0)
     c.lineTo(-8, -10)
@@ -362,6 +382,7 @@ export class Renderer {
     this.unit = clamp(Math.sqrt(this.sx * this.sy), this.sx * 0.79, this.sx * 1.32)
   }
   world(x, y) {
+    if(this.view)return {x:x/this.view.scale+this.view.left,y:y/this.view.scale+this.view.top}
     return { x: x / this.sx, y: (y - this.oy) / this.sy }
   }
   enemyAt(game, p) {
@@ -374,6 +395,13 @@ export class Renderer {
       t = b.time
     const campus = b.state === 'campus',
       bg = campus ? art.campus : art[locations[b.stage].art]
+    let actors
+    if(b.field){
+      this.landscape??=new Landscape(b.field)
+      actors=this.landscape.begin(this,b.field,cursor,reduce)
+      this.view=this.landscape.view
+    }else{
+    this.view=null
     c.setTransform(d, 0, 0, d, 0, 0)
     if (oy) {
       const gradient = c.createLinearGradient(0, 0, 0, h)
@@ -425,13 +453,22 @@ export class Renderer {
         item(c, m.icon, p.x, y, 52)
         star(c, p.x + 16, y - 10, 9, '#ffffe0', 4, t)
       }
+    actors=[...(campus ? b.points : b.enemies), b.hero].sort((a,b)=>a.y-b.y)
+    }
     for (const e of b.enemies) danger(c, e)
     for (const z of b.zones) {
+      if(['beam','ring','shelter'].includes(z.kind)){markedZone(c,z,t);continue}
       const friendly = z.kind === 'meteor',
-        color = friendly ? '#ffc13b' : '#ff3333'
+        color = z.kind==='thorn'?'#ff8ab9':friendly ? '#ffc13b' : '#ff3333'
       oval(c, z.x, z.y, z.r, z.r, color + '3a', color, 3)
       seal(c, z.x, z.y, z.r * (1 - z.life / z.max), t * 3, color)
-      if (friendly) {
+      if(z.kind==='thorn'){
+        for(let i=0;i<8;i++){
+          const x=z.x+Math.sin(t+i*.785)*z.r*.8,y=z.y+Math.cos(t+i*.785)*z.r*.8
+          star(c,x,y,21,'#ff77bd',5,t,.65)
+          star(c,x,y,11,'#fff6a1',5,t,.7)
+        }
+      }else if (friendly) {
         const m = z.life / z.max
         glow(c, z.x + m * 140, z.y - m * 410, 66, '#ff481b')
         oval(c, z.x + m * 140, z.y - m * 410, 30, 30, '#ffca30', '#fff2a3', 6)
@@ -442,7 +479,13 @@ export class Renderer {
       label(c, '✚', f.x, f.y + Math.sin(t * 3) * 7, 36, '#ebffbb', '#16a855')
     }
     const hover = cursor && this.enemyAt(b, cursor)
-    for (const a of [...(campus ? b.points : b.enemies), b.hero].sort((a, b) => a.y - b.y)) {
+    for (const a of actors) {
+      if(b.field){
+        if(a===b.hero)drawHero(c,a,t)
+        else if(a.wild!==undefined)drawEnemy(c,a,t,b.event,a===hover,a===b.target)
+        else this.landscape.actor(c,b.field,a,reduce?0:t)
+        continue
+      }
       c.save()
       c.translate(a.x, a.y)
       c.scale(unit / sx, unit / sy)
@@ -462,7 +505,8 @@ export class Renderer {
     }
     for (const p of b.projectiles) bullet(c, p, t)
     for (const f of b.fx) effects(c, f, t)
-    if (b.hero.flash > 0) {
+    if(b.field)this.landscape.finish(c,b.field,reduce?0:t)
+    else if (b.hero.flash > 0) {
       const g = c.createRadialGradient(720, 405, 180, 720, 405, 780)
       g.addColorStop(0, '#ff000000')
       g.addColorStop(1, '#ff113369')

@@ -3,6 +3,7 @@ export const art = {}
 export async function preload() {
   await Promise.all(
     [
+      'wild','wild2','props','places','trees','terrain','boss','sena','ranger','sena-awake','graduation',
       'lumi',
       'kael',
       'lumi-awake',
@@ -210,11 +211,8 @@ export function scene(canvas, stage, ev, student) {
   c.restore()
   c.drawImage(familiar(ev), w * 0.62 - h * 0.53, h * -0.02, h * 1.06, h * 1.06)
   c.drawImage(
-    student ? art.kael : art.lumi,
-    student ? 728 : 783,
-    615,
-    student ? 439 : 377,
-    638,
+    [art.lumi,art.kael,art.sena][student],
+    ...[[783,618,378,633],[728,620,439,633],[795,630,333,617]][student],
     w * 0.14,
     h * 0.23,
     h * 0.6,

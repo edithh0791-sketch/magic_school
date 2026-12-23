@@ -1,5 +1,7 @@
 import { pick, validEvent, missions, seeded } from './events.js'
 
+import { insideZone } from './patterns.js'
+import { travelData, gearValue } from './progress.js'
 import { campusPoints } from './campus.js'
 export const spells = [
   {
@@ -86,9 +88,17 @@ export const swordSkills = [
   spells[5],
   spells[6],
 ]
+export const archery = [
+  {name:'잎새 화살',key:'Z',cd:.29,mp:0,desc:'바람을 타는 화살을 연사해요. 네 번째 화살은 근처의 다른 적에게 튕겨요.'},
+  {name:'오색 깃살',key:'Q',cd:4.8,mp:23,desc:'목표와 주변 마물에게 유도 화살 일곱 발을 흩뿌려요.'},
+  {name:'가시 덫',key:'E',cd:6.4,mp:28,desc:'목표의 발밑에 꽃을 피워 범위 피해를 입히고 2초 동안 묶어요.'},
+  {name:'산들 회오리',key:'R',cd:11,mp:30,desc:'주변 마물을 밀어내고 4초간 이동 속도가 45% 올라요. 체력도 20% 회복해요.'},
+  {name:'만월의 시위',key:'F',cd:18,mp:0,desc:'별빛 100% 필요. 보름달의 기운을 받아 8초간 모든 기본 화살이 튕겨요.'},spells[5],spells[6]
+]
 export const students = [
   { name: '루미', job: '별빛 마도사', gear: '별의 지팡이', art: 'lumi', skills: spells },
   { name: '카엘', job: '은빛 마검사', gear: '은월검', art: 'kael', skills: swordSkills },
+  { name: '세나', job: '바람 궁수', gear: '달빛 활', art: 'sena', skills: archery },
 ]
 export const bestiary = [
   ['새싹 슬라임', 100, 64, 23, 85, 'charge'],
@@ -162,7 +172,7 @@ export function loadProfile(raw = {}) {
     ['wand', 0, 12],
     ['potions', 0, 99],
     ['unlocked', 0, 2],
-    ['student', 0, 1],
+    ['student', 0, 2],
     ['flowers', 0, 999],
     ['mushrooms', 0, 999],
     ['amber', 0, 999],
@@ -180,7 +190,7 @@ export function loadProfile(raw = {}) {
             ['A', 'B'].includes(m.letter) &&
             ['codex', 'local'].includes(m.source) &&
             [0, 1, 2].includes(m.stage) &&
-            [0, 1].includes(m.student) &&
+            [0, 1, 2].includes(m.student) &&
             typeof m.success === 'boolean'
         )
         .slice(0, 18)
@@ -188,6 +198,7 @@ export function loadProfile(raw = {}) {
   for (const m of p.album) if (typeof m.id !== 'string') m.id = m.event.crest
   p.pet = p.album.some((m) => m.id === raw?.pet) ? raw.pet : null
   p.xp = Math.min(p.xp, xpGoal(p.level) - 1)
+  p.travel = travelData(raw?.travel,p)
   return p
 }
 export class Battle {
@@ -198,6 +209,7 @@ export class Battle {
     this.start(0)
   }
   start(stage) {
+    this.field = null
     this.pending = null
     this.stage = clamp(stage, 0, this.profile.unlocked)
     this.time = 0
@@ -208,6 +220,7 @@ export class Battle {
     this.records = []
     this.hero = {
       student: this.profile.student,
+      haste: 0,
       counter: 0,
       hp: this.hpMax,
       mp: 150,
@@ -261,7 +274,7 @@ export class Battle {
     p.x += (h.x - h.face * 90 - p.x) * Math.min(1, dt * 6)
     p.y += (h.y - 12 - p.y) * Math.min(1, dt * 6)
     const target = this.aim()
-    if (this.state !== 'battle' || !target) return
+    if (this.state !== 'battle' || !target || (this.field && !target.alert)) return
     p.cd -= dt
     if (p.cd > 0) return
     p.cd = 4
@@ -283,8 +296,14 @@ export class Battle {
   get student() {
     return students[this.profile.student]
   }
+  get rank() {
+    return this.profile.travel.skills[this.profile.student]
+  }
+  gear(slot){
+    return gearValue(this.profile.travel.equipped[slot])
+  }
   get hpMax() {
-    return (this.profile.student ? 385 : 320) + 20 * (this.profile.level - 1) + 30 * this.count('heal')
+    return [320,385,340][this.profile.student] + 20 * (this.profile.level - 1) + 30 * this.count('heal') + 12*this.gear(0)
   }
   campus() {
     this.start(0)
@@ -324,7 +343,7 @@ export class Battle {
   get power() {
     return (
       (1 + 0.065 * (this.profile.level - 1) + 0.09 * this.profile.wand) *
-      (1 + 0.25 * this.count('power')) *
+      (1 + 0.25 * this.count('power') + (this.profile.travel.food>0?.15:0)) *
       (this.hero.awake > 0 ? 1.6 : 1)
     )
   }
@@ -444,6 +463,7 @@ export class Battle {
     this.total = this.enemies.length
   }
   moveTo(p) {
+    if(this.field)return this.field.go(p)
     this.pending = null
     this.destination = { ...p }
     constrain(this.destination)
@@ -564,7 +584,8 @@ export class Battle {
   }
   hit(e, damage, ice = false) {
     if (e.hp <= 0 || this.state !== 'battle') return
-    const crit = this.rand() < 0.14
+    if (this.field) this.field.provoke(e)
+    const crit = this.rand() < 0.14+this.gear(1)/100
     const amount = Math.round(damage * this.power * (crit ? 1.6 : 1))
     e.hp = Math.max(0, e.hp - amount)
     e.flash = 0.13
@@ -586,6 +607,7 @@ export class Battle {
       this.kills++
       const gold = (e.boss ? 95 : 9) + Math.floor(this.rand() * 10)
       const gems = e.type < 0 || this.rand() < 0.15 ? 1 : 0
+      if(this.field)this.field.defeated(e)
       this.reward(gold, gems, e.boss ? 80 : 20)
       this.burst(e, '#fff4aa', e.size, 'loot')
       this.notify('kill', { name: e.name, gold, gems })
@@ -601,9 +623,10 @@ export class Battle {
     this.burst(h, '#86ff9f', 105, 'heal')
   }
   aim() {
-    if (this.target?.hp > 0) return this.target
+    const reachable=e=>!this.field||distance(e,this.hero)<660
+    if (this.target?.hp > 0 && reachable(this.target)) return this.target
     return this.enemies
-      .filter((e) => e.hp > 0)
+      .filter((e) => e.hp > 0 && reachable(e))
       .sort((a, b) => distance(a, this.hero) - distance(b, this.hero))[0]
   }
   slash(radius, damage, color, stun = false) {
@@ -633,8 +656,12 @@ export class Battle {
     const h = this.hero,
       s = this.student.skills[i],
       target = this.aim()
-    const sword = h.student === 1
-    if (h.cd[i] > 0 || h.dash > 0 || !target) return false
+    const sword = h.student === 1, bow = h.student === 2
+    if (!s||h.cd[i] > 0 || h.dash > 0) return false
+    if(!target&&i<3){
+      if (!quiet&&i) this.notify('hint','조금 더 가까이 다가가세요')
+      return false
+    }
     const issue =
       h.mp < s.mp
         ? '마나가 부족해요'
@@ -650,22 +677,50 @@ export class Battle {
       return false
     }
     this.begin()
+    if(this.field && i<3 && !(sword && !i && this.field.pursuit===target))this.field.cancel()
     if (sword && i === 0 && distance(h, target) > 144 + target.size * 0.23) {
-      if (!(move.x || move.y)) this.destination = target
+      if (!(move.x || move.y)) {
+        if(this.field)this.field.pursue(target)
+        else this.destination = target
+      }
       return false
     }
-    h.cd[i] = s.cd * (i === 0 ? (h.awake ? 0.52 : 1) : i === 6 ? 1 : 0.75 ** this.count('swift'))
+    const rank=this.rank[i]||0
+    const mult=1+rank*.09
+    h.cd[i] = s.cd * (i === 0 ? (h.awake ? 0.52 : 1) : i === 6 ? 1 : 0.75 ** this.count('swift')) * (i===3?1-rank*.09:1)
     h.mp -= s.mp
     if (i < 6) h.last = i
     if (i <= 2) {
       h.face = target.x < h.x ? -1 : 1
       h.attack = 0.21
     }
-    if (sword && i <= 3) {
+    if(bow&&i<=3){
+      if(i<2){
+        h.shot++
+        const targets=[target,...this.enemies.filter(e=>e!==target&&e.hp>0&&distance(target,e)<310)]
+        for(let j=0;j<(i?7:1);j++){
+          const aim=targets[j%targets.length],a=angle(h,aim)+(i?(j-3)*.3:0)
+          this.projectiles.push({x:h.x,y:h.y,a,speed:i?780:970,aim,kind:'arrow',life:2,
+            damage:(i?31:29)*mult,age:0,bounce:!i&&(h.awake||h.shot%4===0)})
+        }
+      }else if(i===2){
+        this.zones.push({x:target.x,y:target.y,r:205,life:.45,max:.45,kind:'thorn',damage:136*mult})
+      }else{
+        h.haste=4
+        h.invincible=1.25
+        this.heal(.20)
+        this.burst(h,'#74efff',251,'shock')
+        for(const e of this.enemies)if(!e.boss&&distance(e,h)<251){
+          this.hit(e,74)
+          e.spell=null;e.charge=0;e.stun=1.3;e.knock=1.3;e.knockDir=angle(h,e)
+        }
+      }
+    }else if (sword && i <= 3) {
       if (i === 0) {
+        this.field?.cancel()
         const heavy = ++h.shot % 3 === 0
         this.destination = null
-        this.slash(heavy || h.awake ? 201 : 145, heavy ? 78 : 50, '#85edff')
+        this.slash(heavy || h.awake ? 201 : 145, (heavy ? 78 : 50)*mult, '#85edff')
       } else if (i === 1) {
         this.destination = null
         const a = angle(h, target)
@@ -679,14 +734,16 @@ export class Battle {
             max: 0.28,
             life: 0.05 + j * 0.04,
           })
+          const prev={x:h.x,y:h.y}
           advance(h, a, Math.max(0, distance(h, target) - 70) / (6 - j))
+          if(this.field&&!this.field.nav.sight(prev,h)){Object.assign(h,prev); break}
         }
         h.invincible = 0.5
-        this.slash(165, 162, '#ff556d', true)
+        this.slash(165, 162*mult, '#ff556d', true)
       } else if (i === 2) {
         this.shake = 6
         this.burst(h, '#69b9ff', 270, 'shock')
-        this.slash(270, 205, '#aaccff')
+        this.slash(270, 205*mult, '#aaccff')
       } else {
         h.counter = 2
         h.invincible = 2
@@ -696,7 +753,7 @@ export class Battle {
       const targets = [
         target,
         ...this.enemies
-          .filter((e) => e !== target && e.hp > 0)
+          .filter((e) => e !== target && e.hp > 0 && (!this.field||distance(e,h)<660))
           .sort((a, b) => distance(a, target) - distance(b, target)),
       ]
       h.shot++
@@ -711,7 +768,7 @@ export class Battle {
           aim,
           kind: i ? 'ice' : 'star',
           life: 2,
-          damage: i ? 41 : h.shot % 3 === 0 ? 44 : 30,
+          damage: (i ? 41 : h.shot % 3 === 0 ? 44 : 30)*mult,
           age: 0,
         })
       }
@@ -723,7 +780,7 @@ export class Battle {
         life: 0.58,
         max: 0.58,
         kind: 'meteor',
-        damage: 148,
+        damage: 148*mult,
       })
     } else if (i === 3) {
       this.heal(0.35)
@@ -734,19 +791,19 @@ export class Battle {
       h.invincible = 1.6
       this.shake = 8
       this.burst(h, '#e9bbff', 600, 'level')
-      for (const e of this.enemies) this.hit(e, 76)
+      for (const e of this.enemies) if(!this.field||distance(e,h)<660)this.hit(e, 76)
     } else if (i === 5) {
       const dir =
         move.x || move.y
           ? Math.atan2(move.y, move.x)
           : this.destination
             ? angle(h, this.destination)
-            : angle(target, h)
+            : target ? angle(target, h) : h.face===1?0:Math.PI
       h.dash = 0.17
       h.dashDir = dir
       h.face = Math.cos(dir) < 0 ? -1 : 1
       h.invincible = Math.max(0.52, h.invincible)
-      this.destination = null
+      if(!this.field)this.destination = null
     } else {
       this.profile.potions--
       this.heal(0.45)
@@ -891,12 +948,17 @@ export class Battle {
     this.zones = this.zones.filter((z) => {
       z.life -= dt
       if (z.life > 0) return true
-      if (z.kind === 'meteor') {
-        for (const e of this.enemies) if (distance(z, e) < z.r + e.size * 0.2) this.hit(e, z.damage)
+      if (z.kind === 'meteor'||z.kind==='thorn') {
+        for (const e of this.enemies) if (distance(z, e) < z.r + e.size * 0.2){
+          this.hit(e, z.damage)
+          if(z.kind==='thorn'&&!e.boss){e.stun=2;e.charge=0;e.spell=null}
+        }
         this.shake = 6
         this.notify('meteor')
-      } else if (distance(h, z) < z.r) this.hurt(z.damage)
-      this.burst(z, '#ff9733', z.r, 'shock')
+      } else if (insideZone(h,z)) this.hurt(z.damage)
+      else if(z.kind==='shelter'){this.heal(.16);this.notify('tone',7)}
+      if(z.kind==='beam'||z.kind==='ring')return false
+      this.burst(z, z.kind==='thorn'?'#ff7ec7':'#ff9733', z.r, 'shock')
       return false
     })
     this.projectiles = this.projectiles.filter((b) => {
@@ -916,6 +978,10 @@ export class Battle {
         advance(b, b.a, b.speed * dt)
         if (distance(b, b.aim) < b.aim.size * 0.32 + 6) {
           this.hit(b.aim, b.damage, b.kind === 'ice')
+          if(b.bounce){
+            const next=this.enemies.filter(e=>e!==b.aim&&e.hp>0&&distance(e,b)<305).sort((a,c)=>distance(b,a)-distance(b,c))[0]
+            if(next){b.aim=next;b.bounce=false;return true}
+          }
           return false
         }
       }
@@ -924,6 +990,8 @@ export class Battle {
   }
   update(dt, input) {
     this.time += dt
+    const travel=this.profile.travel
+    travel.food = timeDown(travel.food,dt)
     this.fx = this.fx.filter((f) => (f.life -= dt) > 0)
     this.shake = timeDown(this.shake, 40 * dt)
     if (this.state === 'clear') {
@@ -933,6 +1001,7 @@ export class Battle {
         if (this.state === 'won') {
           this.profile.unlocked = Math.max(this.profile.unlocked, Math.min(2, this.stage + 1))
           this.profile.wins++
+          travel.exams[this.stage]=true
           this.reward(100, 2, 50)
         }
         this.notify(this.state)
@@ -942,7 +1011,9 @@ export class Battle {
     const campus = this.state === 'campus'
     if (!campus && !['battle', 'ready'].includes(this.state)) return
     const h = this.hero
+    this.field?.before(dt)
     if (input.x || input.y) {
+      this.field?.cancel()
       this.pending = this.destination = null
       this.begin()
     }
@@ -950,10 +1021,11 @@ export class Battle {
     if (this.state === 'ready') return
     dec(this, dt, 'comboTimer')
     if (!this.comboTimer) this.combo = 0
-    dec(h, dt, 'counter', 'invincible', 'attack', 'flash', 'awake')
+    dec(h, dt, 'haste', 'counter', 'invincible', 'attack', 'flash', 'awake')
     h.cd = h.cd.map((t) => timeDown(t, dt))
     h.mp = Math.min(this.mpMax, h.mp + dt * (this.event?.element === 'lunar' ? 15 : 7.5))
-    if (this.destination && distance(h, this.destination) < 8) this.destination = null
+    const old={x:h.x,y:h.y}
+    if (!this.field&&this.destination && distance(h, this.destination) < 8) this.destination = null
     h.move = !!(input.x || input.y || this.destination)
     if (h.dash > 0) {
       this.fx.push({
@@ -969,30 +1041,38 @@ export class Battle {
       h.dash = timeDown(h.dash, dt)
     } else if (h.move) {
       const a = this.destination ? angle(h, this.destination) : Math.atan2(input.y, input.x)
-      advance(h, a, dt * 246)
+      const step = dt*(this.field?this.field.speed:246)*(1+this.gear(2)*.02)*(h.haste?1.45:1)
+      advance(h, a, this.destination ? Math.min(distance(h,this.destination),step) : step)
       h.walk += dt * 15
       if (Math.abs(Math.cos(a)) > 0.01 && !h.attack) h.face = Math.cos(a) > 0 ? 1 : -1
       h.back = Math.sin(a) < -0.87
     }
-    constrain(h)
+    if(this.field){
+      this.field.nav.resolve(h,old)
+      this.field.after(dt)
+    }else constrain(h)
     this.petStep(dt)
     if (campus) {
       if (this.pending && distance(h, this.pending) < 105) this.interact(this.pending)
       return
     }
     for (const e of this.enemies) {
+      if(this.field&&!this.field.wake(e,dt))continue
+      const old={x:e.x,y:e.y}
       this.enemyStep(e, dt)
       for (const other of this.enemies) {
         if (other === e || e.charge || e.spell) continue
         const gap = (e.size + other.size) * 0.48 - distance(e, other)
         if (gap > 0) advance(e, angle(other, e), Math.min(98, gap * 5) * dt)
       }
-      constrain(e)
+      if(this.field)this.field.nav.resolve(e,old)
+      else constrain(e)
     }
     this.fields(dt)
     this.missionStep(dt)
+    this.field?.finishFrame()
     this.enemies = this.enemies.filter((e) => e.hp > 0)
-    if (!this.enemies.length && this.state === 'battle') {
+    if (!this.field&&!this.enemies.length && this.state === 'battle') {
       this.remember()
       this.profile.harvest = 0
       this.notify('save')

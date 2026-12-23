@@ -48,48 +48,49 @@ async function shot(page, name) {
 try {
   browser = await chromium.launch({ executablePath })
   const page = await pageFor(1440, 810)
-  await shot(page, 'garden')
+  await shot(page, 'campus')
   const press = (k) => page.keyboard.press(k)
   const click = (selector) => page.locator(selector).click()
+  const profile = () => page.evaluate(() => JSON.parse(localStorage.getItem('astel-v1')).profile)
   for (const [key, title] of [
-    ['h', '조작법'],
-    ['k', '마법서'],
-    ['i', '학생 가방'],
-    ['j', '마법 일지'],
-    ['Escape', '일시정지'],
+    ['h', '조작법'], ['k', '마법서'], ['i', '학생 가방'], ['j', '마법 일지'],
+    ['b','마물과 물고기'], ['m','아스텔 전도'],['Escape', '일시정지'],
   ]) {
     await press(key)
     assert.equal(await page.innerText('#heading'), title)
+    if(key==='m')await shot(page,'map')
     await press('Escape')
   }
-  await press('m')
-  await page.waitForSelector('#campusbar')
-  await shot(page, 'campus')
-  for (const [x, y, mat] of [
-    [217, 516, '별꽃'],
-    [527, 610, '복숭아버섯'],
-    [1174, 530, '태양석'],
-  ]) {
-    await page.mouse.click(x, y)
-    await page
-      .locator('#messages')
-      .getByText(mat + ' 채집 완료!')
-      .waitFor()
-  }
-  await page.mouse.click(306, 380)
-  await click('[data-act="craft-potion"]')
-  const profile = () => page.evaluate(() => JSON.parse(localStorage.getItem('astel-v1')).profile)
-  assert.equal((await profile()).potions, 5)
+  await press('v')
+  await page.waitForSelector('[data-act=enroll]')
+  await shot(page,'prologue')
+  await click('[data-act=enroll]')
+  assert.equal((await profile()).travel.enrolled,true)
   await press('Escape')
-  await click('#campusbar [data-open=student]')
+  assert.equal(requests.length,0)
+  for (const mat of ['별꽃','복숭아버섯','태양석']) {
+    await press('m')
+    await page.getByRole('button',{name:mat,exact:true}).click()
+    await page.locator('#messages').getByText(mat + ' 채집 완료!').waitFor({timeout:25000})
+  }
+  await press('m')
+  await click('[data-act=walk-brew]')
+  await page.waitForSelector('[data-act="craft-potion"]',{timeout:25000})
+  await click('[data-act="craft-potion"]')
+  assert.equal((await profile()).potions, 7)
+  await press('Escape')
+  await press('t')
+  await click('[data-act=student]')
   await click('[data-act=swap-1]')
-  await click('#campusbar [data-open=school]')
-  await click('[data-act=stage-0]')
   await page.getByRole('button', { name: '연속 베기 Z' }).waitFor()
   await shot(page, 'kael')
   await page.reload()
   await page.waitForSelector('#hud')
   assert.equal((await profile()).student, 1)
+  await press('t')
+  await click('[data-act=stage-0]')
+  await page.waitForFunction(()=>document.querySelector('#place').textContent==='별빛 정원')
+  await shot(page, 'garden')
   await page.keyboard.down('d')
   await page.waitForTimeout(260)
   await press('Space')
@@ -150,6 +151,11 @@ try {
   await mobile.tap('[data-open=settings]')
   await mobile.tap('[role=switch][data-act=toggle-ai]')
   await mobile.tap('.close')
+  await mobile.tap('#minimap')
+  await shot(mobile,'phone-map')
+  await mobile.tap('.close')
+  await mobile.tap('nav [data-open=school]')
+  await mobile.tap('[data-act=stage-0]')
   await mobile.tap('.slot:nth-child(2)')
   await mobile.waitForFunction(() => document.querySelector('#mp').innerText !== '150 / 150')
   await mobile.setViewportSize({ width: 844, height: 390 })
@@ -157,11 +163,14 @@ try {
   await mobile.waitForTimeout(400)
   await shot(mobile, 'landscape')
   await mobile.tap('nav [data-open=school]')
+  await mobile.tap('[data-act=leave]')
   await mobile.tap('[data-act=campus]')
-  await mobile.waitForSelector('#campusbar')
-  await mobile.tap('#campusbar [data-open=student]')
-  await mobile.tap('[data-act=swap-1]')
-  await mobile.waitForSelector('#game.wolf')
+  await mobile.waitForSelector('#minimap')
+  await mobile.tap('nav [data-open=school]')
+  await mobile.tap('[data-act=student]')
+  await mobile.tap('[data-act=swap-2]')
+  await mobile.waitForSelector('#game.bunny')
+  await shot(mobile,'sena')
   await mobile.close()
   console.log('Touch · settings, casting, rotation, campus and student selection passed')
   // The single-file build must work from just its bytes, without a single subresource.
@@ -179,8 +188,7 @@ try {
   await offline.goto('http://127.0.0.1/Astel.html')
   await offline.waitForSelector('#hud')
   await shot(offline, 'standalone')
-  await offline.keyboard.press('m')
-  await offline.click('#campusbar [data-open=school]')
+  await offline.keyboard.press('t')
   await offline.click('[data-act=stage-0]')
   for (const i of [1, 2]) {
     await offline.keyboard.down('z')

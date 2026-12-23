@@ -15,7 +15,7 @@ import {
 
 export function contextOf(body) {
   const limits = {
-    student: [0, 1],
+    student: [0, 2],
     stage: [0, 2],
     wave: [2, 3],
     level: [1, 99],
@@ -48,9 +48,9 @@ export function contextOf(body) {
 }
 
 export function promptFor(ctx) {
-  return `아스텔 마법학교의 ${ctx.student ? '늑대 마검사 카엘' : '여우 마도사 루미'}를 위한 짧고 독창적인 한국어 액션 RPG 사건 하나를 만들어라.
+  return `아스텔 마법학교의 ${['여우 마도사 루미','늑대 마검사 카엘','토끼 궁수 세나'][ctx.student]}를 위한 짧고 독창적인 한국어 액션 RPG 사건 하나를 만들어라.
 도구나 파일을 사용하지 말고 지정한 JSON만 출력하라. 장소 ${locations[ctx.stage].name}, 다음 전투 ${ctx.wave === 3 ? '수호자 보스전' : '정예 몬스터전'}.
-레벨 ${ctx.level}, 남은 HP ${ctx.hp}%, 최고 연타 ${ctx.combo}, 최근 기술 ${(ctx.student ? ['검격', '발톱 베기', '번개', '반격', '늑대 각성', '회피'] : ['별탄', '빙결', '운석', '치유', '별의 해방', '회피'])[ctx.spell]}, 지난 보상 ${gifts[ctx.previous] || '없음'}, 난수 ${ctx.seed}.
+레벨 ${ctx.level}, 남은 HP ${ctx.hp}%, 최고 연타 ${ctx.combo}, 최근 기술 ${(ctx.student===2?['화살','오색 깃살','가시 덫','회오리','만월 각성','회피']:ctx.student ? ['검격', '발톱 베기', '번개', '반격', '늑대 각성', '회피'] : ['별탄', '빙결', '운석', '치유', '별의 해방', '회피'])[ctx.spell]}, 지난 보상 ${gifts[ctx.previous] || '없음'}, 난수 ${ctx.seed}.
 이전 사건 속성 ${elements[ctx.lastElement]?.[0] || '없음'}, 이전 특별 과제 ${ctx.completed ? '성공' : '미완료'}. 이전 사건이 있다면 보상과 속성을 이어받은 후속 이야기를 만들 것.
 mission은 전투 중 선택 과제 하나. ${JSON.stringify(missions)} 중에서 고르고 이 물건이 사건에 등장해야 한다. 성공시 강화 결정 1개와 35골드.
 title 14자 이내, monster 고유한 마물 이름 10자 이내, story 85자 이내. 실제 전투 상황 한 가지와 이 마물을 녹인 짧은 갈등을 쓰고 선택 직전에 끝내라.

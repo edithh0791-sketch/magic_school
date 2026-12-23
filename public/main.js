@@ -1,3 +1,8 @@
+import {Expedition} from './expedition.js'
+import {learn,respec,handleGear,flags,remainingSP} from './progress.js'
+import {regions,regionAt,clockText,dist} from './atlas.js'
+import {drawMap,mapPos,miniMap} from './worldmap.js'
+import {miniature} from './sprites.js'
 import { craft } from './campus.js'
 import { Battle, loadProfile, spells, xpGoal, clamp } from './game.js'
 import { locations } from './events.js'
@@ -20,6 +25,7 @@ const prefs = {
   sound: true,
   music: true,
   ai: true,
+  auto: false,
   shake: !matchMedia('(prefers-reduced-motion:reduce)').matches,
   ...data.prefs,
 }
@@ -41,6 +47,7 @@ const director = new Director(() => {
   if (modal === 'log' || modal === 'settings') open(modal)
 })
 const b = new Battle(profile, onBattle)
+const expedition=new Expedition(b)
 let modal = '',
   nextStage = 0,
   logs = [],
@@ -56,6 +63,7 @@ let ready = false,
   bannerTime = 0,
   forecastTime = 0
 function save() {
+  expedition.checkpoint()
   try {
     localStorage.setItem('astel-v1', JSON.stringify({ profile, prefs }))
   } catch {
@@ -64,6 +72,7 @@ function save() {
 }
 function message(s) {
   logs.push(s)
+  if(logs.length>100)logs.shift()
   $('messages').replaceChildren(
     ...logs.slice(-2).map((m) => {
       const p = document.createElement('p')
@@ -78,11 +87,16 @@ function banner(s, duration = 1.45) {
   bannerTime = duration
 }
 function prepare() {
-  if (b.wave < 3 && !director.ctx) director.prepare(b.context(), prefs.ai)
+  if (!b.field && b.wave < 3 && !director.ctx) director.prepare(b.context(), prefs.ai)
 }
 function onBattle(type, info) {
   sound.play(type, info)
   switch (type) {
+    case 'news':message(info);break
+    case 'region':
+      message(regions[info].name+' 도착')
+      banner('✦　'+regions[info].name+'　✦')
+      break
     case 'campusMenu':
       open(info)
       break
@@ -140,11 +154,15 @@ function onBattle(type, info) {
     case 'won':
     case 'lost':
       if (type !== 'choice') director.reset()
-      open(type)
+      if(b.field&&type==='lost'){
+        save()
+        open('rescue')
+      }else open(type)
       break
   }
 }
 function start(i) {
+  if(b.field){save();expedition.cancel();expedition.clearBoss()}
   director.reset()
   b.start(i)
   began = 0
@@ -154,22 +172,50 @@ function start(i) {
   message(locations[i].story)
   message('이동하거나 공격하면 실습이 시작돼요.')
 }
-function enterCampus() {
+function enterWorld(home=false) {
   director.reset()
-  b.campus()
+  expedition.enter(home)
   logs = []
   $('banner').hidden = true
-  message('아스텔 마법학교에 오신 걸 환영해요!')
-  message('선생님이나 재료를 눌러 다가가세요.')
+  message(profile.travel.enrolled?'흩어진 음표를 모아 보세요.':'아스텔 마법학교에 오신 걸 환영해요!')
+  message('목표를 누르거나 V로 길을 찾아보세요.')
+  save()
   close()
 }
 function visit(kind) {
-  if (kind === 'school' && b.state !== 'campus') {
-    if (b.state === 'ready' && b.wave === 1) enterCampus()
-    else open('leave')
-  } else open(kind)
+  if(kind==='map'&&!b.field)kind='school'
+  if(kind==='map'){expedition.selection=expedition.z;expedition.pin=null}
+  if(kind==='quest'&&b.field)kind='journey'
+  open(kind)
 }
 $('interact').onclick = () => b.interact()
+$('use').onclick=()=>b.field?.interact()
+let lastMini=-1
+function fieldHud(f){
+  const q=f.objective(),t=f.t
+  setText($('place'),regions[f.z].name)
+  setText($('clock'),(f.date>=1080||f.date<360?'☾ ':'☀ ')+clockText(f.date))
+  setText($('questTitle'),q.title)
+  goal.dataset.key='field'
+  setText(goal,q.detail)
+  $('mission').hidden=false
+  setText($('mission'),t.timer?'남은 시간 '+Math.ceil(t.timer)+'초':f.arrival?'✦ 이동 중　·　클릭해서 중지':f.guardian?'빨간 공격 범위를 피하세요':'✦ 길 찾기　›')
+  const use=$('use'),near=f.near
+  use.hidden=!near
+  if(near)setText(use,f.action(near)+'　[G]')
+  if(b.time<lastMini||b.time-lastMini>.14){
+    miniMap($('minimap').querySelector('canvas'),f);lastMini=b.time
+  }
+}
+function updateBoss(){
+  const boss=b.enemies.find(e=>e.boss)
+  const el=$('bossHP')
+  el.hidden=!boss||b.state==='ready'
+  if(boss){
+    el.querySelector('b').style.width=(boss.hp/boss.max*100)+'%'
+    setText(el.querySelector('span'),boss.name+'　'+Math.ceil(100*boss.hp/boss.max)+'%')
+  }
+}
 const bar = $('hotbar')
 const slots = spells.map((s, i) => {
   const el = document.createElement('button')
@@ -219,7 +265,12 @@ function hud() {
   const h = b.hero,
     spells = b.student.skills,
     campus = b.state === 'campus'
-  $('game').classList.toggle('wolf', !!profile.student)
+  $('game').classList.toggle('wolf', profile.student===1)
+  $('game').classList.toggle('bunny',profile.student===2)
+  $('game').classList.toggle('explore',!!b.field)
+  $('minimap').hidden=$('interactControl').hidden=$('clock').hidden=!b.field
+  if(!b.field)$('use').hidden=true
+  updateBoss()
   $('game').classList.toggle('awakened', h.awake > 0)
   if (bar.dataset.student !== String(profile.student)) {
     bar.dataset.student = profile.student
@@ -229,7 +280,7 @@ function hud() {
   }
   bar.hidden = campus
   $('campusbar').hidden = !campus
-  document.querySelector('.wave').hidden = campus
+  document.querySelector('.wave').hidden = campus||!!b.field
   $('controls').classList.toggle('campus', campus)
   if (campus) {
     $('interact').disabled = !b.near
@@ -240,6 +291,8 @@ function hud() {
   hp.parentElement.firstElementChild.style.width = (h.hp / b.hpMax) * 100 + '%'
   mp.parentElement.firstElementChild.style.width = (h.mp / b.mpMax) * 100 + '%'
   setText($('level'), 'Lv. ' + profile.level)
+  if(b.field)fieldHud(b.field)
+  else{
   setText($('place'), campus ? '교내 광장' : locations[b.stage].name)
   setText($('wave'), b.wave)
   setText($('questTitle'), campus ? '교내 채집' : locations[b.stage].quest)
@@ -267,6 +320,7 @@ function hud() {
     goal.innerHTML =
       (b.wave === 3 ? '수호자 무리 처치' : '마물 처치') + '<b>' + count + ' / ' + b.total + '</b>'
   }
+  }
   const exp = profile.level === 99 ? 100 : (profile.xp / xpGoal(profile.level)) * 100
   xp.firstElementChild.style.width = exp + '%'
   setText(xp.lastElementChild, 'EXP　' + exp.toFixed(1) + '%')
@@ -286,7 +340,7 @@ function hud() {
         : last
           ? '로컬'
           : '대기'
-  setText(codex, 'Codex · ' + status)
+  setText(codex,b.field?'음표 '+flags(profile.travel.seals)+' / 8':'Codex · ' + status)
   codex.classList.toggle('live', status === '연결됨')
   for (const [i, o] of slots.entries()) {
     const delay = h.cd[i]
@@ -313,9 +367,16 @@ function open(kind) {
   $('veil').hidden = false
   $('hud').inert = true
   $('banner').hidden = true
-  const locked = ['choice', 'won', 'lost'].includes(kind)
+  const locked = ['choice', 'won', 'lost','rescue'].includes(kind)
   const panel = $('panel')
+  panel.dataset.page=kind
+  if(kind==='map'&&!Number.isInteger(expedition.selection))expedition.selection=expedition.z
   panel.innerHTML = `<header><h2 id="heading">${titles[kind]}</h2>${locked ? '' : '<button class="close" data-act="close" aria-label="닫기">×</button>'}</header><div class="content">${panelHTML(kind, b, prefs, director, logs, nextStage)}</div>`
+  if(kind==='map')drawMap($('chart'),expedition,expedition.selection)
+  for(const canvas of panel.querySelectorAll('[data-sprite]')){
+    const [key,i]=canvas.dataset.sprite.split(' ')
+    miniature(canvas,key,Number(i))
+  }
   if (kind === 'log' && director.entry)
     scene(panel.querySelector('[data-preview]'), b.stage, director.entry.event, profile.student)
   if (kind === 'log')
@@ -334,7 +395,7 @@ function close() {
   stopInputs()
 }
 function dismiss() {
-  if (!['choice', 'lost', 'won'].includes(modal)) close()
+  if (!['choice', 'lost', 'won','rescue'].includes(modal)) close()
 }
 $('hud').addEventListener('click', (e) => {
   const kind = e.target.closest('[data-open]')?.dataset.open
@@ -345,10 +406,17 @@ $('hud').addEventListener('click', (e) => {
 })
 $('veil').onclick = (e) => {
   if (e.target === $('veil')) return dismiss()
+  if(e.target.id==='chart'){
+    expedition.pin=mapPos(e.target,e)
+    expedition.selection=regionAt(expedition.pin)
+    open('map')
+    return
+  }
   const act = e.target.closest('[data-act]')?.dataset.act
   if (!act) return
   sound.play('click')
-  const [verb, key] = act.split('-')
+  const verb=act.split('-')[0],key=act.slice(verb.length+1)
+  if(worldAction(verb,key))return
   switch (verb) {
     case 'toggle':
       prefs[key] = !prefs[key]
@@ -369,13 +437,17 @@ $('veil').onclick = (e) => {
       banner(b.pet ? ev.monster + ' 동행 시작!' : '동행 해제')
       break
     }
+    case 'resume':
+      enterWorld()
+      break
     case 'campus':
-      enterCampus()
+      enterWorld(true)
       break
     case 'swap':
+      if(b.field?.fighting){close();banner('전투가 끝난 뒤 교대해 주세요');return}
       profile.student = Number(key)
       save()
-      enterCampus()
+      enterWorld()
       banner(b.student.name + ' · ' + b.student.job)
       break
     case 'craft':
@@ -387,7 +459,7 @@ $('veil').onclick = (e) => {
       break
     case 'stage':
       nextStage = Number(key)
-      if (b.state === 'campus') {
+      if (b.field||b.state === 'campus') {
         start(nextStage)
         close()
       } else open('confirm')
@@ -414,7 +486,7 @@ $('veil').onclick = (e) => {
       dismiss()
       break
     default:
-      if (titles[verb]) open(verb)
+      if (titles[verb]) visit(verb)
   }
 }
 function input() {
@@ -431,7 +503,7 @@ const shortcuts = {
   KeyK: 'book',
   KeyJ: 'log',
   KeyH: 'help',
-  KeyM: 'school',
+  KeyM:'map',KeyT:'school',KeyB:'guide',
 }
 const casts = ['KeyZ', 'KeyQ', 'KeyE', 'KeyR', 'KeyF', 'Space', 'Digit1']
 window.addEventListener('keydown', (e) => {
@@ -444,7 +516,19 @@ window.addEventListener('keydown', (e) => {
     } else visit(menu)
     return
   }
+  if(modal==='fishing'&&e.code==='Space'&&!e.repeat){
+    e.preventDefault()
+    worldAction(expedition.fishing.status?'recast':'reel')
+    return
+  }
   if (modal) return
+  if(b.field&&!e.repeat){
+    if(e.code==='KeyG'){
+      if(!b.field.interact())banner('가까운 인물이나 물건에 다가가세요')
+      return
+    }
+    if(e.code==='KeyV'){if(b.field.arrival)b.field.cancel();else b.field.navigate();return}
+  }
   if (e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault()
   keys.add(e.code)
   const i = casts.indexOf(e.code)
@@ -456,6 +540,7 @@ window.addEventListener('blur', () => {
   stopInputs()
   if (!modal && b.state === 'battle') open('settings')
 })
+window.addEventListener('pagehide',save)
 window.addEventListener('resize', () => r.resize())
 window.addEventListener('pointerdown', () => sound.unlock())
 world.oncontextmenu = (e) => e.preventDefault()
@@ -469,6 +554,16 @@ world.onpointerdown = (e) => {
   if (modal || !ready) return
   const point = r.world(e.clientX, e.clientY),
     enemy = r.enemyAt(b, point)
+  if(b.field){
+    const o=b.field.objectAt(point)
+    if(e.button===2||!enemy){
+      if(o&&e.button===0)b.field.go(o,true)
+      else b.field.go(point)
+      return
+    }
+    b.field.cancel()
+    if(dist(b.hero,enemy)>655){b.field.go(enemy);b.target=enemy;return}
+  }
   if (b.state === 'campus') {
     const p = b.points.find(
       (o) => Math.abs(point.x - o.x) < o.size * 0.6 && point.y >= o.y - o.size - 40 && point.y < o.y + 32
@@ -527,6 +622,7 @@ function frame(now) {
   if (!modal) {
     let remaining = dt
     const current = input()
+    if(prefs.auto&&b.field&&b.destination&&!b.field.fighting&&!current.x&&!current.y&&dist(b.hero,b.destination)>265)b.cast(5)
     while (remaining > 0 && !modal) {
       const step = Math.min(remaining, 1 / 60)
       b.update(step, current)
@@ -538,19 +634,25 @@ function frame(now) {
     if (bannerTime <= 0) $('banner').hidden = true
     if (b.state === 'battle' && b.time - began >= (b.wave === 1 ? 2 : 6)) prepare()
     if (b.state === 'ready') began = b.time
-    sound.music(b.stage)
+    sound.music(b.field?[0,0,1,0,1,2,2,1,2][b.field.z]:b.stage)
     r.draw(b, cursor, !prefs.shake)
     if (now - lastHUD > 40) {
       hud()
       lastHUD = now
     }
   }
+  if(modal==='fishing'&&!expedition.fishing.status){
+    const fish=expedition.fishing
+    fish.phase+=dt*2.66
+    fish.value=.5-.48*Math.cos(fish.phase)
+    $('needle').style.left=fish.value*100+'%'
+  }
   requestAnimationFrame(frame)
 }
 let began = 0
 try {
   await preload()
-  start(0)
+  enterWorld()
   hud()
   $('loading').hidden = true
   $('hud').hidden = false
@@ -559,4 +661,58 @@ try {
 } catch (e) {
   $('loading').textContent = '그림을 불러오지 못했어요. 새로고침해 주세요.'
   console.error(e)
+}
+
+// Field menus share the same pause boundary as dungeon choices. Close before navigating,
+// since an interaction within reach may immediately bring up another dialogue.
+function worldAction(verb,key){
+  const f=expedition,t=f.t,i=Number(key)
+  const refresh=()=>{
+    const y=$('panel').querySelector('.content').scrollTop
+    save()
+    open(modal)
+    $('panel').querySelector('.content').scrollTop=y
+  }
+  switch(verb){
+    case 'learn':
+      if(learn(profile,i)){sound.play('pickup');refresh()}
+      break
+    case 'respec':respec(profile);refresh();break
+    case 'equip':case 'sell':
+      if(handleGear(profile,i,verb==='equip')){
+        b.hero.hp=Math.min(b.hero.hp,b.hpMax)
+        refresh()
+      }
+      break
+    case 'pin':
+      f.selection=i;f.pin=null;open('map')
+      break
+    case 'walkpin':close();f.go(f.pin);break
+    case 'walk':close();f.go(f.byId[key],true);break
+    case 'warp':close();if(!f.warp(i))banner('전투가 끝난 뒤 전이할 수 있어요');break
+    case 'track':t.tracking=i;save();open('journey');break
+    case 'fight':close();if(!f.challenge(i))banner('수호자에게 다가가서 도전하세요');break
+    case 'enroll':f.enroll();open('journey');break
+    case 'navigate':close();f.navigate();break
+    case 'stop':f.cancel();close();break
+    case 'reel':f.catchFish(f.fishing.value);open('fishing');break
+    case 'recast':f.interact(f.current);break
+    case 'cook':if(f.cook()){sound.play('level');refresh()}break
+    case 'sleep':
+      if(!f.fighting){
+        t.offset=(t.offset+1920-f.date)%1440
+        b.hero.hp=b.hpMax;b.hero.mp=b.mpMax
+        b.hero.cd.fill(0)
+        save()
+        close()
+        banner('상쾌한 아침! 체력과 마나를 회복했어요.')
+      }
+      break
+    case 'job':if(f.job(i))refresh();break
+    case 'resurrect':enterWorld(true);break
+    case 'homeend':close();if(f.warp(0))f.navigate();break
+    case 'play':sound.play('tone',i);break
+    default:return false
+  }
+  return true
 }

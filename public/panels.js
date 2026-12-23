@@ -4,12 +4,9 @@ import { students, xpGoal } from './game.js'
 import { locations, gifts, elements, tactics, missions, bondEffects } from './events.js'
 import { reasons } from './director.js'
 
-const icon = (i) => '<i class="item i' + i + '"></i>'
-const button = (title, action, primary = false, disabled = false) =>
-  `<button class="action ${primary ? 'primary' : ''}" data-act="${action}" ${disabled ? 'disabled' : ''}>${title}</button>`
-const row = (a, b) => `<div class="row"><span>${a}</span><b>${b}</b></div>`
-const money = (gold, crystals, potions) =>
-  `<div class="currency"><span>${icon(3)}${gold.toLocaleString()}</span><span>${icon(4)}${crystals}</span>${potions == null ? '' : '<span>' + icon(2) + potions + '</span>'}</div>`
+import {icon,button,row,money} from './ui.js'
+import {worldTitles,worldPanel} from './journey.js'
+import {remainingSP} from './progress.js'
 const text = (s) => String(s).replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')
 const source = (entry) => (entry.source === 'codex' ? 'Codex CLI' : '로컬 생성')
 const record = ({ event: e, letter, ...entry }) =>
@@ -23,6 +20,7 @@ const choices = (entry) => {
     ${['A', 'B'].map((l) => `<button class="choice" data-act="choose-${l}"><strong>${text(e['option' + l])}</strong><small>${gifts[e['gift' + l]]}</small></button>`).join('')}`
 }
 export const titles = {
+  ...worldTitles,
   student: '학생 교대',
   alchemy: '포포의 연금술',
   leave: '학교로 돌아가기',
@@ -39,6 +37,8 @@ export const titles = {
   confirm: '실습 변경',
 }
 export function panelHTML(kind, b, prefs, director, logs, toStage) {
+  const world=worldPanel(kind,b)
+  if(world!==undefined)return world
   const spells = b.student.skills,
     p = b.profile,
     loc = locations[b.stage],
@@ -60,24 +60,26 @@ export function panelHTML(kind, b, prefs, director, logs, toStage) {
   switch (kind) {
     case 'help':
       return `
-      <p>${b.student.name}와 함께 세 차례의 마물 습격을 막으세요. 이동하거나 공격하면 전투가 시작돼요.</p>
+      <p>${b.field?'퀘스트를 누르면 다음 목표까지 길을 안내해요. NPC나 채집물을 직접 눌러도 좋아요.':'세 차례의 마물 습격을 막으세요. 이동하거나 공격하면 전투가 시작돼요.'}</p>
+      ${b.field?row('상호작용 · 목표까지 자동 이동','G · V'):''}
       ${row('이동', 'W A S D · 방향키 · 우클릭')}
       ${row('기본 공격 · 길게 눌러 연사', 'Z · 마우스 왼쪽')}
       ${row('주력 기술 · 범위 기술 · 방어', 'Q · E · R')}
       ${row('각성 · 회피 · 물약', 'F · Space · 1')}
-      ${row('가방 · 마법서 · 학교', 'I · K · M')}
+      ${row('가방 · 마법서 · 실습', 'I · K · T')}
+      ${b.field?row('세계 지도 · 마물 도감','M · B'):''}
       ${row('마법 일지 · 일시정지', 'J · Esc')}
       <p>적을 클릭하면 우선 조준해요. 빨간 공격 예고에서 빠르게 벗어나세요. 피해를 주면 별빛이 모여요.</p>
       <small>터치 화면에서는 왼쪽 조이스틱으로 움직이고 기술 아이콘을 누르세요. 메뉴를 열면 전투가 멈춰요.</small>
       ${button('확인', 'close', true)}`
     case 'student':
       return `
-      <p>훈련 교관 단 · “누구와 실습을 떠날 텐가? 두 학생은 레벨과 가방, 무기 강화 단계를 공유한다네.”</p>
-      ${students.map((a, i) => `<div class="line"><i class="student student${i}"></i><div><h3>${a.name} · ${a.job}</h3><p>${i ? '적에게 다가가 넓게 휘두르는 검과 반격으로 싸워요.' : '먼 거리에서 연사하고 적을 얼리거나 체력을 회복해요.'}</p></div>${button(i === p.student ? '선택 중' : '교대', 'swap-' + i, true, i === p.student)}</div>`).join('')}
+      <p>훈련 교관 단 · “누구와 실습을 떠날 텐가? 세 학생은 레벨과 가방, 무기 강화 단계를 공유한다네.”</p>
+      ${students.map((a, i) => `<div class="line"><i class="student student${i}"></i><div><h3>${a.name} · ${a.job}</h3><p>${i===2?'화살을 튕기고 가시 덫과 회오리로 적을 묶어요.':i ? '적에게 다가가 넓게 휘두르는 검과 반격으로 싸워요.' : '먼 거리에서 연사하고 적을 얼리거나 체력을 회복해요.'}</p></div>${button(i === p.student ? '선택 중' : '교대', 'swap-' + i, true, i === p.student)}</div>`).join('')}
       ${button('마법서 열기', 'book')}`
     case 'alchemy':
       return `
-      <p>포포 · “광장에서 재료를 모아 와! 웨이브 하나를 끝내면 새로 자랄 거야.”</p>
+      <p>포포 · “들판 곳곳에서 재료를 모아 와! 채집한 재료는 65초쯤 지나면 다시 자란단다.”</p>
       <div class="currency">별꽃 × ${p.flowers}　버섯 × ${p.mushrooms}　태양석 × ${p.amber}</div>
       ${Object.entries(recipes)
         .map(
@@ -95,28 +97,33 @@ export function panelHTML(kind, b, prefs, director, logs, toStage) {
       return `
       ${toggle('sound', '효과음', '공격과 회복, 아이템 획득 소리')}
       ${toggle('music', '배경 음악', '마법학교의 테마 연주')}
-      ${toggle('shake', '화면 흔들림', '피격과 마법 폭발 효과')}
+      ${toggle('shake', '화면 효과', '피격과 마법 폭발 시 화면 흔들림, 주변 입자')}
+      ${b.field?toggle('auto','길 안내 중 달리기','걷는 대신 이동 기술을 자동으로 사용합니다.'):''}
       ${!!globalThis.astelArt ? '<p>오프라인판 · Codex CLI를 사용하려면 서버판을 실행하세요.</p>' : toggle('ai', 'Codex CLI 사건 생성', '전투 수치를 서버의 CLI로 전송합니다. 계정 사용량이 발생할 수 있어요. 연결에 실패하면 로컬에서 생성해요.')}
       <small>${status}</small>
-      <div class="split">${button('조작법', 'help')}${b.state === 'campus' ? button('실습 입장', 'school') : button('다시 시작', 'stage-' + b.stage)}</div>
+      <div class="split">${button('조작법', 'help')}${b.field?button('모험 기록','record'):b.state === 'campus' ? button('실습 입장', 'school') : button('다시 시작', 'stage-' + b.stage)}</div>
       ${button('계속하기', 'close', true)}`
     case 'bag':
       return `
       <div class="line">${icon(6)}<div><h3>Lv. ${p.level} ${b.student.name} · ${b.student.job}</h3><small>경험치 ${p.xp} / ${xpGoal(p.level)}　·　최고 연타 ${p.best}</small></div></div>
       ${money(p.gold, p.crystals, p.potions)}
       ${row('체력 · 마나', Math.ceil(h.hp) + ' / ' + b.hpMax + '　·　' + Math.ceil(h.mp) + ' / ' + b.mpMax)}
-      ${row('공격 배율', Math.round(b.power * 100) + '%')}
+      ${row('공격 배율 · 치명타', Math.round(b.power * 100) + '% · '+(14+b.gear(1))+'%')}
+      ${p.travel.food>0?row('생선구이 · 공격 +15%',Math.ceil(p.travel.food)+'초'):''}
+      ${row('별꽃 · 버섯 · 태양석',p.flowers+' · '+p.mushrooms+' · '+p.amber)}
+      <div class="split">${button('장비 보관함 · '+p.travel.bag.length,'equipment',true)}${button('마물 도감','guide')}</div>
       <div class="line">${icon(6)}<div><strong>${b.student.gear} +${p.wand}</strong><small>${p.wand === 12 ? '최고 단계' : '무기 공격력 +9% · ' + 60 * (p.wand + 1) + ' 골드, 결정 1개'}</small></div>${button('강화', 'wand', true, p.gold < 60 * (p.wand + 1) || !p.crystals || p.wand >= 12)}</div>
       <div class="line">${icon(2)}<div><strong>회복 물약 × ${p.potions}</strong><small>체력 45% 회복 · 개당 30 골드</small></div>${button('구매', 'potion', true, p.gold < 30 || p.potions >= 99)}</div>
-      <small>레벨, 지팡이, 물약과 재화는 이 브라우저에 자동 저장돼요. 실습 보상 효과는 해당 실습이 끝나면 사라져요.</small>`
+      <small>필드 위치와 모험 기록, 장비와 재화는 이 브라우저에 자동 저장돼요. 실습 보상 효과는 해당 실습이 끝나면 사라져요.</small>`
     case 'book':
-      return spells
+      return row('남은 기술 점수',remainingSP(p)+' SP')+'<small>레벨, 음표와 실습 증표로 기술 점수를 얻어요. 학생별로 자유롭게 분배하세요. 기본 공격과 Q · E는 단계당 피해 +9%, R은 대기 시간 −9%예요.</small>'+spells
         .map(
           (s, i) =>
-            `<div class="line">${i < 6 ? '<i class="spell-image s' + i + '"></i>' : icon(2)}<div><strong>${s.name}　[ ${s.key} ]</strong><small>${s.mp ? '마나 ' + s.mp + ' · ' : ''}기본 대기 시간 ${s.cd}초</small><p>${s.desc}</p></div></div>`
+            `<div class="line">${i < 6 ? '<i class="spell-image s' + i + '"></i>' : icon(2)}<div><strong>${s.name}　[ ${s.key} ]</strong><small>${s.mp ? '마나 ' + s.mp + ' · ' : ''}기본 대기 시간 ${s.cd}초</small><p>${s.desc}</p></div>${i<4?button('+'+b.rank[i]+' / 5','learn-'+i,true,!remainingSP(p)||b.rank[i]>=5):''}</div>`
         )
-        .join('')
+        .join('')+button('기술 점수 다시 분배하기','respec',false,!b.rank.some(Boolean))
     case 'quest':
+      if(b.field)return worldPanel('journey',b)
       if (b.state === 'campus')
         return `
       <p>학교에서는 학생을 바꾸거나, 재료를 채집해 연금술을 배울 수 있어요. 인물이나 재료를 누르면 다가가서 상호작용해요.</p>
@@ -142,16 +149,18 @@ export function panelHTML(kind, b, prefs, director, logs, toStage) {
             l,
             i
           ) => `<button data-act="stage-${i}" class="stage" style="background-image:linear-gradient(90deg,#07183cd9,#15284c66),url(${art[l.art].src})" ${p.unlocked < i ? 'disabled' : ''}>
-      <span>0${i + 1}　${l.name}</span><span>${p.unlocked < i ? '잠김' : i === b.stage && b.state !== 'campus' ? '다시 시작' : '입장　›'}</span></button>`
+      <span>0${i + 1}　${l.name}${p.travel.exams[i]?' ✓':''}</span><span>${p.unlocked < i ? '잠김' : i === b.stage && !b.field&&b.state !== 'campus' ? '다시 시작' : '입장　›'}</span></button>`
         )
         .join('')}
-      ${row('누적 실습 완료', p.wins + '회')}`
+      ${row('누적 실습 완료', p.wins + '회')}
+      ${b.field?'<div class="split">'+button('학생 교대','student')+button('교내 의뢰','jobs')+button('귀환','warp-0',false,b.field.fighting)+'</div>':button('모험으로 복귀','leave')}`
     case 'confirm':
       return `
       <p>${locations[toStage].name}에서 실습을 새로 시작할까요? 진행 중인 전투와 임시 보상은 사라지고, 레벨과 가방은 유지돼요.</p>
       <div class="split">${button('취소', 'close')}${button('새 실습 시작', 'restart', true)}</div>`
     case 'log':
       return `
+      <div class="split">${button('마물 도감','guide')}${b.field?button('모험 기록','record'):''}</div>
       <div class="record"><h3>Codex CLI · ${prefs.ai ? '자동 생성' : '꺼짐'}</h3><p>${status}</p><small>체력과 사용 기술, 연타, 직전 보상을 바탕으로 다음 사건과 마물의 그림·공격을 설계해요.</small></div>
       ${
         director.entry
@@ -164,7 +173,7 @@ export function panelHTML(kind, b, prefs, director, logs, toStage) {
           : ''
       }
       ${director.entry?.source === 'local' && prefs.ai ? button('Codex 다시 시도', 'retry') : ''}
-      <div><h3>마물 도감 · ${p.album.length} / 18</h3><small>돌발 사건 전투를 끝내면 그림이 기록돼요. 한 마리를 선택하면 4초마다 전투를 도와줘요. 동행 중인 마물을 포함해 최근 18개까지 보관해요.</small></div>
+      <div><h3>돌발 사건의 마물 · ${p.album.length} / 18</h3><small>돌발 사건 전투를 끝내면 그림이 기록돼요. 한 마리를 선택하면 4초마다 전투를 도와줘요. 동행 중인 마물을 포함해 최근 18개까지 보관해요.</small></div>
       ${p.album
         .map(
           (m, i) => `<div class="memory">
@@ -198,7 +207,7 @@ export function panelHTML(kind, b, prefs, director, logs, toStage) {
       ${b.records.length ? '<small>마법 일지에서 쓰러뜨린 마물을 선택해 함께 싸울 수 있어요.</small>' : ''}
         ${row('처치한 마물', b.kills + '마리')}${row('최고 연타', b.best + '회')}${row('경험치', '+' + b.exp + ' EXP')}
         ${button(won && !last ? '다음 실습으로' : '다시 도전', 'new-' + (won && !last ? b.stage + 1 : b.stage), true)}
-        ${button('학교로 돌아가기', 'campus')}`
+        ${button('모험으로 복귀', 'resume')} ${button('학교로 돌아가기', 'campus')}`
     }
   }
 }
