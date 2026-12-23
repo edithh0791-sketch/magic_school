@@ -1852,3 +1852,7 @@ h2::after {
  .content .shelves{display:grid;grid-template-columns:repeat(2,1fr)}
 }
 @media(max-width:380px){.railTitle{font-size:.76em}.railChart section{gap:.31em}}
+
+.content .volumeSlider{display:grid;grid-template-columns:7.6em 1fr 3em;align-items:center;gap:.75em;margin:.4em .8em;font-weight:700;font-size:.88em;color:#d7e5ff}
+.volumeSlider input{width:100%;accent-color:#ffda82;cursor:pointer;touch-action:pan-y}
+.volumeSlider output{color:#ffdc87;text-align:right}

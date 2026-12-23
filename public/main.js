@@ -24,6 +24,7 @@ import { locations } from './events.js'
 import { scene, preload, familiar } from './art.js'
 import { Renderer } from './render.js'
 import { Director } from './director.js'
+import {selectScore} from './score.js'
 import { Sound } from './sound.js'
 import { panelHTML, titles } from './panels.js'
 
@@ -102,7 +103,7 @@ function prepare() {
   if (!b.field && !b.sky && b.wave < 3 && !director.ctx) director.prepare(b.context(), prefs.ai)
 }
 function onBattle(type, info) {
-  sound.play(type, info)
+  sound.play(type, info,profile.student)
   switch (type) {
     case 'railChoice':open('railChoice');break
     case 'railVictory':{
@@ -496,6 +497,16 @@ $('hud').addEventListener('click', (e) => {
     visit(kind)
   }
 })
+$('veil').oninput = e=>{
+  const key=e.target.dataset.level
+  if(!['musicVolume','effectsVolume'].includes(key))return
+  prefs[key]=e.target.valueAsNumber
+  e.target.nextElementSibling.textContent=prefs[key]+'%'
+  sound.volume()
+}
+$('veil').onchange=e=>{
+  if(e.target.dataset.level)save()
+}
 $('veil').onclick = (e) => {
   if (e.target === $('veil')) return dismiss()
   if(e.target.id==='chart'){
@@ -512,6 +523,7 @@ $('veil').onclick = (e) => {
   switch (verb) {
     case 'toggle':
       prefs[key] = !prefs[key]
+      sound.volume()
       if (key === 'ai' && director.ctx) director.prepare(director.ctx, prefs.ai)
       save()
       open(modal)
@@ -753,13 +765,13 @@ function frame(now) {
     if (bannerTime <= 0) $('banner').hidden = true
     if (b.state === 'battle' && b.time - began >= (b.wave === 1 ? 2 : 6)) prepare()
     if (b.state === 'ready') began = b.time
-    sound.music(b.field?[0,0,1,0,1,2,2,1,2][b.field.z]:b.stage)
     r.draw(b, cursor, !prefs.shake)
     if (now - lastHUD > 40) {
       hud()
       lastHUD = now
     }
   }
+  sound.music(document.hidden?'':selectScore(b,modal,reader))
   if(modal==='tideGame'&&expedition.running?.playing){
     const a=expedition.running
     advanceSong(a,dt)

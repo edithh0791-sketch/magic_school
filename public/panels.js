@@ -1,3 +1,4 @@
+import {scores,selectScore} from './score.js'
 import {railPanel,railTitles,trainButton} from './rail-panel.js'
 import {postalTitles,postalPanel} from './postal-panel.js'
 import {modePanel,modeButton,medalPanel} from './trial-panel.js'
@@ -60,6 +61,7 @@ export function panelHTML(kind, b, prefs, director, logs, toStage, {shelf, trade
     loc = locations[b.stage],
     h = b.hero,
     entry = director.entry || b.records.at(-1)
+  const slider=(key,label)=>`<label class="volumeSlider"><span>${label}</span><input type="range" min="0" max="100" step="5" value="${prefs[key]??70}" data-level="${key}"><output>${prefs[key]??70}%</output></label>`
   const toggle = (key, label, desc) =>
     `<div class="line"><div>${label}<small>${desc}</small></div><button role="switch" aria-label="${label}" aria-checked="${prefs[key]}" class="switch" data-act="toggle-${key}"></button></div>`
   const status = !prefs.ai
@@ -116,7 +118,9 @@ export function panelHTML(kind, b, prefs, director, logs, toStage, {shelf, trade
       return `
       ${modeButton(b)}
       ${toggle('sound', '효과음', '공격과 회복, 아이템 획득 소리')}
-      ${toggle('music', '배경 음악', '마법학교의 테마 연주')}
+      ${prefs.sound?slider('effectsVolume','효과음 크기'):''}
+      ${toggle('music', '배경 음악', '♪ '+(scores[selectScore(b,'')]?.title??'별의 악보'))}
+      ${prefs.music?slider('musicVolume','배경 음악 크기'):''}
       ${toggle('shake', '화면 효과', '피격과 마법 폭발 시 화면 흔들림, 주변 입자')}
       ${b.field?toggle('auto','길 안내 중 달리기','걷는 대신 이동 기술을 자동으로 사용합니다.'):''}
       ${!!globalThis.astelArt ? '<p>오프라인판 · Codex CLI를 사용하려면 서버판을 실행하세요.</p>' : toggle('ai', 'Codex CLI 사건 생성', '전투 수치를 서버의 CLI로 전송합니다. 계정 사용량이 발생할 수 있어요. 연결에 실패하면 로컬에서 생성해요.')}

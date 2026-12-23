@@ -20,6 +20,10 @@ export function importProfile(text){
 export function preferences(source={},reduced=false){
   const defaults={sound:true,music:true,ai:true,auto:false,shake:!reduced}
   for(const k of Object.keys(defaults))if(typeof source?.[k]==='boolean')defaults[k]=source[k]
+  for(const key of ['musicVolume','effectsVolume']){
+    const v=source?.[key]
+    if(Number.isInteger(v)&&v>=0&&v<=100)defaults[key]=v
+  }
   return defaults
 }
 const summary=p=>`<strong>Lv. ${p.level}　${students[p.student].name}　·　${p.travel.finale===2?'졸업생':'재학생'}</strong><small>음표 ${flags(p.travel.seals)} / 8　·　이야기 ${p.travel.chapters.length}장　·　${Math.floor(p.travel.time/60)}분</small>`

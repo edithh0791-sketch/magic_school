@@ -12,6 +12,8 @@
     "test": "node --test test/*.test.js",
     "test:browser": "npm run build && node test/browser.js && node test/atlas-browser.js && node test/journey-browser.js && node test/rail-browser.js",
     "test:campaign": "node test/third-book.js",
+    "music": "node scripts/soundtrack.js",
+    "test:music": "node scripts/soundtrack.js --verify",
     "build": "node scripts/offline.js",
     "check:codex": "node scripts/check-codex.js"
   },
