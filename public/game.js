@@ -1,3 +1,6 @@
+import {beginSeal,nextSeal} from './sky-seals.js'
+import {empower} from './skyways.js'
+import {skyStep,skyTransition,lessonComplete} from './sky-battle.js'
 import {couriers,bondLevel} from './couriers.js'
 import {prepareEnemy,recordWin,barrierHit,challengeStep,wardFactor,perfectDodge} from './combat-rules.js'
 import {stars,runeRank} from './constellation.js'
@@ -217,6 +220,7 @@ export class Battle {
     this.start(0)
   }
   start(stage) {
+    this.sky=null
     this.field = null
     this.pending = null
     this.stage = clamp(stage, 0, this.profile.unlocked)
@@ -639,11 +643,24 @@ export class Battle {
   }
   hit(e, damage, ice = false) {
     if (e.hp <= 0 || this.state !== 'battle') return
+    if(e.lock){
+       if(e.lock.kind===3){
+         e.lock.progress++
+         e.flash=.09
+         this.burst(e,'#fff79e',68)
+       }
+       return
+    }
     if (this.field) this.field.provoke(e)
     const crit = this.rand() < this.critChance
     if(e.rival!==undefined)trialAction(this,'hit')
     const frostBonus=e.freeze>0&&this.hero.student===0&&attuned(this.profile)?1.3:1
-    const amount = Math.round(damage * frostBonus*trialFactor(e)*wardFactor(e)*this.power * (crit ? (this.passive==='crush'?1.95:1.6)+.12*this.rune(5)+(this.badge===8?.25:0) : 1))
+    let amount = Math.round((e.exposed>0?1.4:1)*damage * frostBonus*trialFactor(e)*wardFactor(e)*this.power * (crit ? (this.passive==='crush'?1.95:1.6)+.12*this.rune(5)+(this.badge===8?.25:0) : 1))
+    const limit=nextSeal(e)
+    if(limit&&e.hp-amount<=e.max*limit){
+      amount=e.hp-Math.ceil(e.max*limit)
+      beginSeal(this,e)
+    }
     e.hp = Math.max(0, e.hp - amount)
     if(e.hp>0)barrierHit(this,e)
     e.flash = 0.13
@@ -651,7 +668,7 @@ export class Battle {
       e.knock = 0.085
       e.knockDir = angle(this.hero, e)
     }
-    if (ice) e.freeze = (e.boss?.35:1.65)*(this.passive==='frost'?1.6:1)
+    if (ice&&!e.lock) e.freeze = (e.boss?.35:1.65)*(this.passive==='frost'?1.6:1)
     this.combo = this.comboTimer > 0 ? this.combo + 1 : 1
     this.comboTimer = 2.3
     this.best = Math.max(this.best, this.combo)
@@ -742,6 +759,7 @@ export class Battle {
     }
     this.begin()
     if(this.field && i<3 && !(sword && !i && this.field.pursuit===target))this.field.cancel()
+    if(target?.lock&&target.lock.kind!==3&&i<3)return false
     if (sword && i === 0 && distance(h, target) > 144 + target.size * 0.23) {
       if (!(move.x || move.y)) {
         if(this.field)this.field.pursue(target)
@@ -866,6 +884,7 @@ export class Battle {
       h.awakeTotal=h.awake
       if(h.student===4)h.song=h.awake
       h.invincible = 1.6
+      empower(this)
       this.shake = 8
       this.burst(h, '#e9bbff', 600, 'level')
       for (const e of this.enemies) if(!this.field||distance(e,h)<660)this.hit(e, 76)
@@ -895,6 +914,8 @@ export class Battle {
     const h = this.hero
     dec(e, dt, 'flash', 'freeze', 'stun', 'knock')
     if (e.knock) advance(e, e.knockDir, dt * 110)
+    if(e.lock)return
+    if(e.exposed)e.exposed=Math.max(0,e.exposed-dt)
     if(e.hp<=0||challengeStep(this,e,dt)||e.freeze||e.stun)return
     if (e.boss && !e.phase && e.hp < e.max / 2) {
       e.spell = null
@@ -1028,6 +1049,7 @@ export class Battle {
     })
     deviceStep(this,dt)
     this.zones = this.zones.filter((z) => {
+      if(this.sky&&this.enemies[0]?.lock&&['lava','beam','ring','shelter'].includes(z.kind))return false
       if(z.follow&&z.follow.hp>0){z.x=z.follow.x;z.y=z.follow.y}
       z.life -= dt
       if (z.life > 0) return true
@@ -1039,8 +1061,13 @@ export class Battle {
         }
         this.shake = 6
         this.notify('meteor')
-      } else if (insideZone(h,z)) this.hurt(z.damage)
-      else if(z.kind==='shelter'){this.heal(.16);this.notify('tone',7)}
+      } else {
+        const inside=insideZone(h,z)
+        if(inside)this.hurt(z.damage)
+        else if(z.kind==='shelter'){this.heal(.16);this.notify('tone',7)}
+        if(z.weather===0&&!inside)this.flowers.push({x:z.x,y:z.y,life:6})
+        if(z.weather===4)h.cd[1]=h.cd[2]=0
+      }
       if(z.kind==='beam'||z.kind==='ring')return false
       this.burst(z, z.kind==='thorn'?'#ff7ec7':'#ff9733', z.r, 'shock')
       return false
@@ -1050,6 +1077,7 @@ export class Battle {
       b.life -= dt
       if (b.life <= 0) return false
       if (b.kind === 'enemy') {
+        if(this.sky&&this.enemies[0]?.lock)return false
         advance(b, b.a, b.speed * dt)
         if (distance(h, b) < 32) {
           this.hurt(b.damage)
@@ -1086,6 +1114,7 @@ export class Battle {
     if (this.state === 'clear') {
       this.remaining -= dt
       if (this.remaining <= 0) {
+        if(this.sky)return skyTransition(this)
         this.state = this.wave === 3 ? 'won' : 'choice'
         if (this.state === 'won') {
           this.profile.unlocked = Math.max(this.profile.unlocked, Math.min(2, this.stage + 1))
@@ -1164,12 +1193,17 @@ export class Battle {
       else constrain(e)
     }
     this.fields(dt)
+    if(this.sky)skyStep(this,dt)
     this.missionStep(dt)
     this.field?.finishFrame()
     this.enemies = this.enemies.filter((e) => e.hp > 0)
     if (!this.field&&!this.enemies.length && this.state === 'battle') {
-      this.remember()
-      this.profile.harvest = 0
+      if(this.sky){
+         if(!lessonComplete(this))return
+      }else{
+         this.remember()
+         this.profile.harvest = 0
+      }
       this.notify('save')
       this.state = 'clear'
       this.remaining = 1.1

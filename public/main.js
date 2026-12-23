@@ -1,7 +1,10 @@
 import {barrierActive,changeDifficulty} from './combat-rules.js'
 import {liquidate,outfit,temper,tailor,setBadge} from './equipment.js'
 import {advanceSong,showSong,keys as pianoKeys,startSong,oceanGame} from './tidal-games.js'
-import {preloadOcean} from './art.js'
+import {sealInfo,sealHint} from './sky-seals.js'
+import {schools,marks,canReturn,railChapters} from './skyways.js'
+import {weather,lessonTitle,guideLesson,embark,signReply} from './sky-battle.js'
+import {preloadOcean,preloadSky,art} from './art.js'
 import {engrave,socket,stars,study} from './constellation.js'
 import {Nouvel,swapRealm} from './nouvel.js'
 import {SaveBook,preferences,fileLimit,downloadProfile} from './savebook.js'
@@ -56,7 +59,7 @@ let expedition=new Expedition(b)
 const academyMap=expedition.map
 let oceanMap
 const reader=new Reader(profile)
-let trade,modeReturn='settings'
+let trade,railResult,modeReturn='settings'
 let modal = '',
   nextStage = 0,
   logs = [],
@@ -96,11 +99,20 @@ function banner(s, duration = 1.45) {
   bannerTime = duration
 }
 function prepare() {
-  if (!b.field && b.wave < 3 && !director.ctx) director.prepare(b.context(), prefs.ai)
+  if (!b.field && !b.sky && b.wave < 3 && !director.ctx) director.prepare(b.context(), prefs.ai)
 }
 function onBattle(type, info) {
   sound.play(type, info)
   switch (type) {
+    case 'railChoice':open('railChoice');break
+    case 'railVictory':{
+      const {id,reward,elapsed}=b.sky
+      railResult={id,...reward,gold:b.gold,exp:b.exp,ticks:Math.round(elapsed*10)}
+      enterWorld()
+      sound.play('level')
+      railScenes(railChapters(profile.travel),'railResult')
+      break
+    }
     case 'news':message(info);break
     case 'region':
       message(expedition.areas[info].name+' 도착')
@@ -165,7 +177,10 @@ function onBattle(type, info) {
     case 'won':
     case 'lost':
       if (type !== 'choice') director.reset()
-      if(b.field&&type==='lost'){
+      if(b.sky&&type==='lost'){
+        save()
+        open('railLoss')
+      }else if(b.field&&type==='lost'){
         save()
         open('rescue')
       }else narrative(type)
@@ -194,6 +209,8 @@ function enterWorld(home=false) {
   close()
 }
 function visit(kind) {
+  if(b.sky&&kind==='quest'&&guideLesson(b))return
+  if(b.sky&&['map','school','quest'].includes(kind))kind='railInfo'
   if(kind==='postal'&&!b.field){banner('필드에서 우편함을 열 수 있어요.');return}
   if(kind==='student'&&!b.field){banner('필드에서 학생을 교대할 수 있어요.');return}
   if(kind==='map'&&!b.field)kind='school'
@@ -232,12 +249,12 @@ function updateBoss(){
   const el=$('bossHP')
   el.hidden=!boss||b.state==='ready'
   if(boss){
-    const ward=barrierActive(boss),weak=boss.vulnerable>0
-    el.classList.toggle('barrier',ward)
+    const ward=barrierActive(boss),weak=boss.vulnerable>0||boss.exposed>0,lock=boss.lock
+    el.classList.toggle('barrier',!!lock||ward)
     el.classList.toggle('broken',weak)
-    el.querySelector('b').style.width=(ward?boss.wardTime*20:boss.hp/boss.max*100)+'%'
-    setText(el.querySelector('span'),ward?'결계　'+boss.needed+'회 더 적중　'+boss.wardTime.toFixed(1)+'초':
-       (weak?'결계 파괴 · 피해 +30%':(boss.cup?'시련　':'')+boss.name)+'　'+Math.ceil(100*boss.hp/boss.max)+'%')
+    el.querySelector('b').style.width=(lock?lock.time/lock.max*100:ward?boss.wardTime*20:boss.hp/boss.max*100)+'%'
+    setText(el.querySelector('span'),lock?sealInfo(lock)+'　'+lock.time.toFixed(1)+'초':ward?'결계　'+boss.needed+'회 더 적중　'+boss.wardTime.toFixed(1)+'초':
+       (weak?boss.exposed>0?'봉인 해제 · 피해 +40%':'결계 파괴 · 피해 +30%':(boss.cup?'시련　':'')+boss.name)+'　'+Math.ceil(100*boss.hp/boss.max)+'%')
   }
 }
 const bar = $('hotbar')
@@ -329,8 +346,19 @@ function hud() {
   hp.parentElement.firstElementChild.style.width = (h.hp / b.hpMax) * 100 + '%'
   mp.parentElement.firstElementChild.style.width = (h.mp / b.mpMax) * 100 + '%'
   setText($('level'), 'Lv. ' + profile.level)
+  setText($('rounds'),b.sky?2:3)
   if(b.field)fieldHud(b.field)
-  else{
+  else if(b.sky){
+    const sc=schools[b.sky.id]
+    setText($('place'),sc.name)
+    setText($('wave'),b.wave)
+    setText($('questTitle'),b.wave===1?sc.task:sc.attack)
+    goal.dataset.key='rail'
+    const lock=b.enemies[0]?.lock
+    setText(goal,b.wave===1?lessonTitle(b):lock?sealHint[lock.kind]:sc.hint)
+    $('mission').hidden=false
+    setText($('mission'),b.wave===1?'다음 위치 [V]　·　마물 '+b.enemies.length+'마리':lock&&lock.kind!==3?'봉인으로 이동 [V]':'수업 안내　›')
+  }else{
   setText($('place'), campus ? '교내 광장' : locations[b.stage].name)
   setText($('wave'), b.wave)
   setText($('questTitle'), campus ? '교내 채집' : locations[b.stage].quest)
@@ -378,7 +406,7 @@ function hud() {
         : last
           ? '로컬'
           : '대기'
-  setText(codex,b.field?.ocean?'기록 '+flags(profile.travel.tide.stamps)+' / 8':b.field?'음표 '+flags(profile.travel.seals)+' / 8':'Codex · ' + status)
+  setText(codex,b.sky?weather[b.sky.weather][0]:b.field?.ocean?'기록 '+flags(profile.travel.tide.stamps)+' / 8':b.field?'음표 '+flags(profile.travel.seals)+' / 8':'Codex · ' + status)
   codex.classList.toggle('live', status === '연결됨')
   for (const [i, o] of slots.entries()) {
     if(!spells[i])continue
@@ -425,20 +453,20 @@ function open(kind) {
   $('veil').hidden = false
   $('hud').inert = true
   $('banner').hidden = true
-  const locked = ['choice', 'won', 'lost','rescue','crossing'].includes(kind)
+  const locked = ['railChoice','railLoss','boarding','choice', 'won', 'lost','rescue','crossing'].includes(kind)
   const panel = $('panel')
   panel.scrollTop=0
   panel.dataset.page=kind
   if(kind==='library')reader.shelf??=shelve(profile.travel.chapters.at(-1))
   if(kind==='map'&&!Number.isInteger(expedition.selection))expedition.selection=expedition.z
-  panel.innerHTML = kind==='story'?reader.html():`<header><h2 id="heading">${titles[kind]}</h2>${locked ? '' : '<button class="close" data-act="close" aria-label="닫기">×</button>'}</header><div class="content">${['saves','restore'].includes(kind)?saves.html(kind,profile):panelHTML(kind, b, prefs, director, logs, nextStage, {shelf:reader.shelf,trade})}</div>`
+  panel.innerHTML = kind==='story'?reader.html():`<header><h2 id="heading">${titles[kind]}</h2>${locked ? '' : '<button class="close" data-act="close" aria-label="닫기">×</button>'}</header><div class="content">${['saves','restore'].includes(kind)?saves.html(kind,profile):panelHTML(kind, b, prefs, director, logs, nextStage, {shelf:reader.shelf,trade,railResult})}</div>`
   if(kind==='map'&&expedition.ocean)setText($('heading'),'누벨 해저 지도')
   if(kind==='journey'&&expedition.ocean)setText($('heading'),'내일을 빌린 왕국')
   if(kind==='guide'&&expedition.ocean)setText($('heading'),'바다 마물과 항해 수첩')
   if(kind==='map')drawMap($('chart'),expedition,expedition.selection)
   for(const canvas of panel.querySelectorAll('[data-sprite]')){
     const [key,i]=canvas.dataset.sprite.split(' ')
-    miniature(canvas,key,Number(i))
+    if(art[key])miniature(canvas,key,Number(i))
   }
   if (kind === 'log' && director.entry)
     scene(panel.querySelector('[data-preview]'), b.stage, director.entry.event, profile.student)
@@ -459,7 +487,7 @@ function close() {
 }
 function dismiss() {
   if(modal==='story'){turn('skip');return}
-  if (!['choice', 'lost', 'won','rescue','crossing'].includes(modal)) close()
+  if (!['railChoice','railLoss','boarding','choice', 'lost', 'won','rescue','crossing'].includes(modal)) close()
 }
 $('hud').addEventListener('click', (e) => {
   const kind = e.target.closest('[data-open]')?.dataset.open
@@ -609,6 +637,7 @@ window.addEventListener('keydown', (e) => {
     return
   }
   if (modal) return
+  if(b.sky&&!e.repeat&&e.code==='KeyV'){guideLesson(b);return}
   if(b.field&&!e.repeat){
     if(e.code==='KeyG'){
       if(!b.field.interact())banner('가까운 인물이나 물건에 다가가세요')
@@ -662,7 +691,7 @@ world.onpointerdown = (e) => {
     else b.moveTo(point)
     return
   }
-  if (e.button === 2 || (!enemy && e.pointerType === 'touch')) {
+  if (e.button === 2 || (!enemy && (b.sky||e.pointerType === 'touch'))) {
     b.moveTo(point)
   } else if (e.button === 0) {
     b.target = enemy || null
@@ -758,7 +787,7 @@ function resumeSession(){
   r.draw(b,null,true)
   if(reader.resume()){
     const undersea=['arrival','district','stamp','chronometer','tideVictory','tideEnd'].includes(reader.after)
-    if(undersea!==!!expedition.ocean)reader.after='library'
+    if(!reader.after.startsWith('rail')&&undersea!==!!expedition.ocean)reader.after='library'
     if(reader.after==='district')expedition.current=expedition.byId['way'+(reader.id-45)]
     if(reader.after==='stamp')expedition.lastSeal=[...profile.travel.chapters].reverse().find(id=>id>=54&&id<=61)-53
     if(reader.after==='chronometer')expedition.current=expedition.byId.chronometer
@@ -777,6 +806,7 @@ async function loadSave(p,newAdventure=false){
     return
   }
   Object.assign(profile,p)
+  railResult=null
   reader.shelf=undefined
   await restoreWorld()
   saves.issue=''
@@ -794,7 +824,7 @@ $('savefile').onchange=async(e)=>{
 }
 function needsSeaArt(){
   const t=profile.travel
-  return t.tide.active||t.chapters.some(id=>id>=44)
+  return t.tide.active||t.tide.fin===2||t.chapters.some(id=>id>=44)
 }
 async function restoreWorld(){
   if(needsSeaArt()){
@@ -804,10 +834,29 @@ async function restoreWorld(){
       saves.issue='누벨 그림을 불러오지 못했어요.'
     }
   }
+  if(profile.travel.chapters.some(id=>id>=67)){
+    try{await preloadSky()}catch{saves.issue='하늘 열차의 그림을 다시 불러와야 해요.'}
+  }
   if(profile.travel.tide.active){
     expedition=new Nouvel(b,oceanMap)
     oceanMap=expedition.map
   }else expedition=new Expedition(b,academyMap)
+}
+function railScenes(ids,after){
+  if(reader.begin(ids,after)){
+    save()
+    open('story')
+  }else open(after)
+}
+async function train(){
+  if(!b.field||b.field.fighting||profile.travel.tide.fin!==2||modal==='boarding')return
+  open('boarding')
+  try{await preloadSky()}catch{
+    close()
+    banner('열차 그림을 불러오지 못했어요. 다시 시도하세요.')
+    return
+  }
+  railScenes(railChapters(profile.travel),'rail')
 }
 async function sail(undersea){
   if(modal==='crossing'||!b.field||b.field.fighting)return
@@ -851,6 +900,44 @@ function worldAction(verb,key){
     $('panel').querySelector('.content').scrollTop=y
   }
   switch(verb){
+    case 'train':train();break
+    case 'station':{
+      if(!b.field||f.fighting||!schools[i]||t.tide.fin!==2||i===18&&!canReturn(t.sky))break
+      t.sky.dest=i
+      const id=i===18?106:68+i
+      save()
+      railScenes(t.chapters.includes(id)?[]:[id],'railArrival')
+      break
+    }
+    case 'bless':
+      if(b.field&&!f.fighting&&marks(t.sky,i)>=2){
+        t.sky.line=i
+        sound.play('tone',i)
+        refresh()
+      }
+      break
+    case 'board':
+      if(!['railArrival','railLoss'].includes(modal))break
+      if(!art.railcast||!art.guardians1||!art.guardians2){train();break}
+      if(embark(b,t.sky.dest)){
+        director.reset()
+        logs=[]
+        close()
+        banner(schools[t.sky.dest].task+'　·　다음 위치 [V]',2)
+        message(weather[b.sky.weather].join('　·　'))
+        message('목표를 누르면 다음 위치로 이동해요.')
+      }
+      break
+    case 'reply':
+      if(signReply(b,i)){
+        close()
+        banner('수호자전　·　각성 [F] 준비 완료',1.8)
+        message(schools[t.sky.dest].hint)
+      }
+      break
+    case 'disembark':
+      if(b.sky){enterWorld();open('rail')}
+      break
     case 'preview':
       f.mail.selected=i
       open('postcard')

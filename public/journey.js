@@ -1,3 +1,4 @@
+import {trainButton} from './rail-panel.js'
 import {modeButton} from './trial-panel.js'
 import {starPanel,pearlShop} from './constellation.js'
 import {oceanTitles,oceanPanel} from './nouvel-panel.js'
@@ -70,7 +71,7 @@ export function worldPanel(kind,b){
     case 'ferry':return `<div class="libraryTop illustration part8 cell0"><div><small>제2권</small><h3>내일을 빌린 왕국</h3></div></div>
       ${dialog(mini('tide-actors',1),'선장 통통','“첫 정거장은 누벨 왕립학당입니다. 다시 아스텔로 가려면 잠수정을 찾거나 지도를 열어요.”')}
       <p>레벨, 기술과 장비는 이어집니다. 진행 중인 호위와 이어 달리기는 처음부터 다시 시작해요.</p>
-      ${btn('누벨 왕국으로 출항','dive',true,f.fighting||t.finale!==2)}`
+      ${trainButton(f)}${btn('누벨 왕국으로 출항','dive',true,f.fighting||t.finale!==2)}`
     case 'orb':return pearlShop(b)
     case 'stars':return starPanel(b)
     case 'memory':{

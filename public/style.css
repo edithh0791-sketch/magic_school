@@ -1588,6 +1588,14 @@ h2::after {
 .illustration.part6{background-image:url(art/pages6.webp)}
 .illustration.part7{background-image:url(art/pages7.webp)}
 .illustration.part8{background-image:url(art/pages8.webp)}
+.illustration.part9{background-image:url(art/pages9.webp)}
+.illustration.part10{background-image:url(art/pages10.webp)}
+.illustration.part11{background-image:url(art/pages11.webp)}
+.illustration.part12{background-image:url(art/pages12.webp)}
+.illustration.part13{background-image:url(art/pages13.webp)}
+.illustration.part14{background-image:url(art/pages14.webp)}
+.voiceFace.skyFace1{background-image:url(art/skycast1.webp);background-size:300% 300%}
+.voiceFace.skyFace2{background-image:url(art/skycast2.webp);background-size:300% 300%}
 .illustration.cell1{background-position:100% 0}
 .illustration.cell2{background-position:0 100%}
 .illustration.cell3{background-position:100% 100%}
@@ -1795,3 +1803,52 @@ h2::after {
  .mailing h3{font-size:1.03em}
  .mailing.line button.action{padding-inline:.55em}
 }
+
+#panel[data-page=rail]{width:min(63em,96vw);font-size:clamp(14px,min(1.4vw,2.1vh),20px)}
+#panel[data-page=rail] .content{padding:0;border-radius:0 0 1.25em 1.25em}
+#panel[data-page=railArrival],#panel[data-page=railResult],#panel[data-page=railChoice],#panel[data-page=railInfo]{width:min(37em,95vw)}
+#panel[data-page=railChoice] .decision{width:100%}
+.railChart{padding:1.4em 2.6em 2em;background:#162847 url(art/railmap.webp) center/100% 100% no-repeat}
+.railTitle{display:flex;justify-content:space-between;align-items:center;padding:.1em 1.2em .45em;font-weight:800;text-shadow:0 .14em .32em #0b133c;color:#ffe7ac}
+.railTitle>strong,.railTitle>span{background:#0c183dc9;border:1px solid #eac88059;border-radius:2em;padding:.24em .83em}
+.railTitle span{font-size:.94em;color:#fff}
+.railChart section{display:grid;grid-template-columns:5.8em repeat(3,1fr);gap:1.2em;isolation:isolate;position:relative;margin:.99em 0;align-items:center}
+.railChart section:before{content:'';position:absolute;left:5%;width:85%;top:46%;height:.22em;border-block:2px solid var(--rail);background:repeating-linear-gradient(to right,transparent 0 .35em,var(--rail) .35em .47em);z-index:-1}
+.trackLabel{background:#071835dc;text-shadow:0 2px 1px #080c2100;color:var(--rail);border:.11em solid var(--rail);padding:.27em 0;border-radius:.8em;font-size:.95em;box-shadow:0 .31em .42em #0c112d91}
+.content .trackLabel small{color:#efefef}
+.station{display:flex;justify-content:flex-start;align-items:center;position:relative;min-width:0;height:3.75em;border:1.7px solid var(--rail);border-radius:.68em;color:white;box-shadow:0 .28em .44em #0c112d8f;isolation:isolate;background-color:#202b61}
+.station:after,.station .illustration{content:'';position:absolute;inset:0;border-radius:inherit;z-index:-1}
+.station:after{background:linear-gradient(100deg,#131f3299,#182f54da 42%,#071532db 100%)}
+.station canvas{width:4.3em;height:4.3em;margin:0 .18em 0 -.72em;position:relative;filter:drop-shadow(0 .18em .15em #0e1027)}
+.station span{text-align:left;font-weight:800;font-size:1em;line-height:1.22;text-shadow:0 2px 4px #000;word-break:keep-all}
+.station b{position:absolute;right:-.34em;top:-.45em;background:#71ffd1;color:#113044;border-radius:50%;font-size:.94em;padding:0 .35em;line-height:1.47;box-shadow:0 2px 4px #0008}
+.station.posted:after{background:linear-gradient(105deg,#16443e83,#092c3acf 53%,#17685ebf)}
+.station:hover,.trackLabel:hover{box-shadow:0 0 0 .14em #ffe8ab,0 0 .7em var(--rail)}
+.railActions{display:grid;grid-template-columns:1fr 1fr;gap:1.1em;max-width:37em;margin:1.3em auto 0}
+.schoolCard{position:relative;height:10em;display:flex;align-items:flex-end;justify-content:space-between;padding:.75em 1.25em;border:1.3px solid #fada94;border-radius:1em}
+.schoolCard:after{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(12deg,#081b3cfd,#17224281 45%,transparent 90%)}
+.schoolCard canvas{width:10em;height:10em;filter:drop-shadow(0 .25em .28em #151232);margin-bottom:-1em}
+.schoolCard div{flex:1}
+.content .schoolCard h3{font-size:1.4em;color:#fff;text-shadow:0 .13em .33em #060626}
+.content .schoolCard small{color:#ffdb7c}
+@media(max-width:860px){
+ .railChart{padding:1.22em}
+ .railChart section{gap:.75em}
+ .station span{font-size:.92em}
+}
+@media(max-width:660px){
+ .railChart{padding:.6em .72em 1.6em;background-size:cover}
+ .railTitle{padding:0 .12em;font-size:.85em}
+ .railTitle>strong,.railTitle>span{padding:.23em .38em}
+ .railTitle>span{flex-shrink:0}
+ .railChart section{grid-template-columns:3.7em repeat(3,1fr);gap:.47em}
+ .station{flex-direction:column;justify-content:flex-end;padding:.21em .13em .4em;height:5.45em;gap:.1em}
+ .station span{font-size:.82em;min-height:2.36em;text-align:center;display:grid;place-items:center}
+ .station canvas{height:3.43em;width:3.43em;margin:0}
+ .trackLabel{font-size:.84em;padding:.52em 0}
+ .railActions{gap:.4em;font-size:.88em}
+ .schoolCard canvas{width:7.9em;height:7.9em}
+ .content .schoolCard h3{line-height:1.3}
+ .content .shelves{display:grid;grid-template-columns:repeat(2,1fr)}
+}
+@media(max-width:380px){.railTitle{font-size:.76em}.railChart section{gap:.31em}}

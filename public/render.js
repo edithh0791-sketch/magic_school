@@ -1,3 +1,5 @@
+import {classroom,lessonCircles} from './sky-art.js'
+import {bossSprite} from './skyways.js'
 import {badges} from './equipment.js'
 import { art, oval, star, glow, seal, item, familiar, PI, TAU } from './art.js'
 import { elements, locations, seeded } from './events.js'
@@ -175,6 +177,10 @@ function drawEnemy(c, e, t, event, hover, locked) {
   const jump = air ? 17 + 7 * Math.sin(phase * 1.3) : Math.max(0, Math.sin(phase)) * 4
   const bob = e.freeze ? 0 : Math.sin(phase)
   shadow(c, x, y, size * 0.54)
+  if(e.lock){
+    glow(c,x,y-size*.49,1.1*size,'#9b76ffcc')
+    seal(c,x,y-size*.49,size*.76,t*.5,'#ffe5a5')
+  }
   if (locked || hover) oval(c, x, y, 49, 17, '#ff552a25', '#ff6238', 3)
   if (type < 0) {
     const color = elements[event.element][1]
@@ -185,7 +191,7 @@ function drawEnemy(c, e, t, event, hover, locked) {
     glow(c,x,y-size*.48,size*1.03,e.rare?'#ffef669e':'#de66ff77')
     for(let j=0;j<8;j++)star(c,x+Math.sin(t*1.5+j*91)*size*.58,y-size*((t*.64+j*.35)%1),j%2?5:8,'#ffe498')
   }
-  const ocean=e.ocean?seaSprite(e.wild):null
+  const ocean=e.skyBoss!==undefined?bossSprite(e.skyBoss):e.ocean?seaSprite(e.wild):null
   const img = e.courier!==undefined?art.couriers:ocean?art[ocean[0]]:e.rival!==undefined?art.rivals:type>=6?art[beastAtlas(e.wild)]:type < 0 ? familiar(event) : art.beasts
   const r = e.courier!==undefined?frames.couriers[e.courier]:ocean?frames[ocean[0]][ocean[1]]:e.rival!==undefined?frames.rivals[e.rival]:type>=6?beastRect(e.wild):type < 0 ? [0, 0, 480, 480] : rects[type]
   const height = size * (1 + 0.028 * bob) * (e.spell && !air ? 0.91 : 1)
@@ -477,7 +483,8 @@ export class Renderer {
     c.translate(0, oy)
     c.scale(sx, sy)
     if (b.shake && !reduce) c.translate(b.shake * Math.sin(t * 91), b.shake * Math.cos(t * 72))
-    c.drawImage(bg, -3, -3, 1446, 816)
+    if(b.sky)classroom(c,b,reduce?0:t)
+    else c.drawImage(bg, -3, -3, 1446, 816)
     const el = b.event?.element
     if (el) c.fillStyle = elements[el][2] + '25'
     if (el) c.fillRect(0, 0, 1440, 810)
@@ -493,6 +500,7 @@ export class Renderer {
       } else oval(c, xx, yy, s * 3 + 1, s * 3 + 1, color)
     }
     c.globalAlpha = 1
+    if(b.sky)lessonCircles(c,b,reduce?0:t)
     if (b.destination) oval(c, b.destination.x, b.destination.y, 17, 8, null, 'white', 3)
     const m = b.mission
     if (m && !m.done)

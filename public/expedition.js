@@ -350,6 +350,7 @@ export class Expedition {
     if(studentQuest)return studentQuest
     if(!t.enrolled)return entry(regions[0].title,'오르 교수와 대화하기',o.prof)
     if(t.finale===1)return entry('다시 울리는 종','오르 교수에게 마지막 악보 전하기',o.prof)
+    if(t.tide.fin===2&&!t.sky.answer)return entry('제3권　·　마지막 한 정거장','하늘 열차 타기 [T]　·　답장 '+t.sky.order.length+' / 18',o.ferry)
     if(t.finale===2)return t.tide.fin===2?entry('별을 잇는 졸업생','교내 의뢰와 수집 도전하기',o.hall):entry('두 번째 편지','잠수정을 타고 누벨로 가기',o.ferry)
     if(!z||t.seals[z])z=this.next()
     if(!z){

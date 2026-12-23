@@ -1,3 +1,4 @@
+import {railPanel,railTitles,trainButton} from './rail-panel.js'
 import {postalTitles,postalPanel} from './postal-panel.js'
 import {modePanel,modeButton,medalPanel} from './trial-panel.js'
 import {wardrobe,shopTitles} from './wardrobe.js'
@@ -25,6 +26,7 @@ const choices = (entry) => {
     ${['A', 'B'].map((l) => `<button class="choice" data-act="choose-${l}"><strong>${text(e['option' + l])}</strong><small>${gifts[e['gift' + l]]}</small></button>`).join('')}`
 }
 export const titles = {
+  ...railTitles,
   ...shopTitles,...postalTitles,
   mode:'난이도와 전투 규칙',medals:'시련 훈장',
   ...worldTitles,
@@ -46,7 +48,9 @@ export const titles = {
   lost: '실습 실패',
   confirm: '실습 변경',
 }
-export function panelHTML(kind, b, prefs, director, logs, toStage, {shelf, trade}={}) {
+export function panelHTML(kind, b, prefs, director, logs, toStage, {shelf, trade, railResult}={}) {
+  if(railTitles[kind])return railPanel(kind,b,railResult)
+  if(b.sky&&(kind==='school'||kind==='quest'))return railPanel('railInfo',b)
   if(postalTitles[kind]&&b.field)return postalPanel(kind,b.field)
   if(shopTitles[kind])return wardrobe(kind,b,trade)
   const world=worldPanel(kind,b)
@@ -117,7 +121,7 @@ export function panelHTML(kind, b, prefs, director, logs, toStage, {shelf, trade
       ${b.field?toggle('auto','길 안내 중 달리기','걷는 대신 이동 기술을 자동으로 사용합니다.'):''}
       ${!!globalThis.astelArt ? '<p>오프라인판 · Codex CLI를 사용하려면 서버판을 실행하세요.</p>' : toggle('ai', 'Codex CLI 사건 생성', '전투 수치를 서버의 CLI로 전송합니다. 계정 사용량이 발생할 수 있어요. 연결에 실패하면 로컬에서 생성해요.')}
       <small>${status}</small>
-      <div class="split">${button('조작법', 'help')}${b.field?button('모험 기록','record'):b.state === 'campus' ? button('실습 입장', 'school') : button('다시 시작', 'stage-' + b.stage)}</div>
+      <div class="split">${button('조작법', 'help')}${b.field?button('모험 기록','record'):b.sky?button('수업 안내','railInfo'):b.state === 'campus' ? button('실습 입장', 'school') : button('다시 시작', 'stage-' + b.stage)}</div>
       ${b.field?button('기록 관리 · 저장과 불러오기','saves',false,b.field.fighting):'<small>필드로 돌아가면 기록을 관리할 수 있어요.</small>'}
       ${button('계속하기', 'close', true)}`
     case 'bag':
@@ -160,6 +164,7 @@ export function panelHTML(kind, b, prefs, director, logs, toStage, {shelf, trade
       ${button('조작법', 'help')}`
     case 'school':
       return `
+      ${trainButton(b.field)}
       <p>오르 교수 · “수호자를 물리치면 다음 장소의 문이 열린단다. 무사히 돌아오렴!”</p>
       ${locations
         .map(

@@ -1,5 +1,5 @@
 // Fixed indices let a save keep its records even when display names change.
-export const trophyCount=27
+export const trophyCount=46
 export const difficultyNames=['이야기','모험','시련']
 export function changeDifficulty(b,n){
   if(!b.field||b.field.fighting||![0,1,2].includes(n))return false
@@ -7,6 +7,7 @@ export function changeDifficulty(b,n){
   return true
 }
 export function bossIndex(b,e){
+  if(e.skyBoss!==undefined)return 27+e.skyBoss
   if(e.rival!==undefined)return 18+e.rival
   if(!b.field)return 24+b.stage
   return (b.field.ocean?9:0)+(e.final?8:e.region-1)

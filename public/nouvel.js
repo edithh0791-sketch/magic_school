@@ -106,6 +106,7 @@ export class Nouvel extends Expedition{
     if(postal)return postal
     if(!s.joined)return q('처음 만나는 내일','왕립학당 앞 리엔과 대화하기',o.lien)
     if(s.fin===1)return q('한 장 남은 달력','리엔에게 돌아가기',o.lien)
+    if(s.fin===2&&!this.t.sky.answer)return q('제3권　·　마지막 한 정거장','하늘 열차 타기 [T]　·　답장 '+this.t.sky.order.length+' / 18',o.port)
     if(s.fin===2)return q('나의 하늘바다','진주 공방에서 새 항해 준비하기',o.orb)
     if(this.canFinish)return q('해가 없는 시계','학당의 시각의 문 조사하기',o.chronometer)
     if(!z||s.stamps[z])z=this.next()

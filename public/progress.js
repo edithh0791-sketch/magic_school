@@ -1,3 +1,4 @@
+import {skyData} from './skyways.js'
 import {postalData} from './couriers.js'
 import {trophyCount} from './combat-rules.js'
 import {availableSP,spentStars} from './constellation.js'
@@ -47,7 +48,7 @@ export function travelData(data,p){
   const progress=list(9,i=>seals[i]?regions[i].goal:integer(t.progress?.[i],regions[i].goal||0))
   if(progress[6]<3&&!bound(t.timer,40))progress[6]=0
   return {
-    stars,runes,socket,
+    stars,runes,socket,sky:skyData(t.sky),
     difficulty:integer(t.difficulty,2,1),dodges:integer(t.dodges),
     trophies:list(trophyCount,i=>{
       const rank=integer(t.trophies?.[i]?.rank,3)

@@ -1,3 +1,4 @@
+import {schools} from './skyways.js'
 import {memories,memoryId} from './heirlooms.js'
 import {isChapter,chapterCount} from './chapters.js'
 import {districts} from './nouvel-atlas.js'
@@ -31,6 +32,9 @@ export const artClass=i=>typeof i==='string'?'ill-'+i:'part'+(Math.floor(i/4)+1)
 const portrait=voice=>{
   const idx=students.findIndex(h=>h.name===voice)
   if(idx>=0)return `<i class="voiceFace face${idx}"></i>`
+  if(voice==='소로'||voice==='이레'||voice==='반송국장')return '<canvas class="voiceNpc" width="240" height="240" data-sprite="railcast '+(voice==='소로'?0:voice==='이레'?1:2)+'"></canvas>'
+  const host=schools.findIndex(sc=>sc.host===voice)
+  if(host>=0)return '<i class="voiceFace skyFace'+(host<9?1:2)+'" style="background-position:'+((host%3)*50)+'% '+(Math.floor(host%9/3)*50)+'%"></i>'
   const rival=memories.findIndex(m=>m.boss===voice)
   if(rival>=0)return '<canvas class="voiceNpc" width="240" height="240" data-sprite="rivals '+rival+'"></canvas>'
   const keeper=districts.findIndex(d=>d.keeper===voice)
@@ -135,11 +139,12 @@ export class Reader{
     </div>`
   }
 }
-export const shelve=id=>id>=44?2:id>=26?1:0
+export const shelve=id=>id>=67?3:id>=44?2:id>=26?1:0
 const volumes=[
   ['제1권','하늘바다의 여덟 종',9,26,'아스텔에서 오르 교수와 대화하세요. 여덟 지역의 전이석, 수호자와 세 실습 던전에 이야기가 숨어 있어요.'],
   ['학생 외전','여섯 개의 기념품',12,18,'5레벨에 전직한 뒤 전직 창에서 학생 외전을 시작할 수 있어요. 학생마다 세 장의 이야기가 있습니다.'],
-  ['제2권','내일을 빌린 왕국',29,23,'졸업 후 학원 광장 남서쪽에서 잠수정을 타세요. 누벨의 여덟 역에 잃어버린 하루의 기록이 남아 있어요.']
+  ['제2권','내일을 빌린 왕국',29,23,'졸업 후 학원 광장 남서쪽에서 잠수정을 타세요. 누벨의 여덟 역에 잃어버린 하루의 기록이 남아 있어요.'],
+  ['제3권','마지막 한 정거장',52,43,'누벨의 내일을 되찾으면 학교 메뉴에 하늘 열차가 열려요. 여섯 노선에서 두 통씩 답장을 모으세요. 열여덟 학교를 모두 방문하면 후일담이 열립니다.']
 ]
 export function chaptersIn(p,shelf){
   const ids=p.travel.chapters.filter(id=>shelve(id)===shelf)
@@ -150,7 +155,7 @@ export function library(p,shelf=shelve(p.travel.chapters.at(-1))){
   const t=p.travel
   const [part,subtitle,art,total,hint]=volumes[shelf]
   const ids=chaptersIn(p,shelf)
-  const choices=[...t.decisions,...t.tide.choices].map((d,i)=>d?row(decisionNames[i][d-1],boons[i][d-1]):'').join('')
+  const choices=[...t.decisions,...t.tide.choices,t.sky.answer].map((d,i)=>d?row(decisionNames[i][d-1],boons[i][d-1]):'').join('')
   const card=id=>{
     const e=episode(p,id,t.narrator[id])
     return `<button data-act="read-${id}"><i class="illustration ${artClass(e.art)}"></i>

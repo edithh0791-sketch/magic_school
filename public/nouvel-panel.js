@@ -1,3 +1,4 @@
+import {trainButton} from './rail-panel.js'
 import {modeButton} from './trial-panel.js'
 import {W,H,zoneOrder,dist} from './atlas.js'
 import {districts,oceanCreatures,timetable} from './nouvel-atlas.js'
@@ -82,7 +83,7 @@ export function oceanPanel(kind,f){
     case 'tideJournal':case 'journey':return journal(f)
     case 'tideGame':return gamePanel(f.running)
     case 'port':
-      return guest(miniature('tide-actors',3),'아스텔행 잠수정','아스텔 마법학교로 돌아갑니다. 누벨의 역과 오늘의 기록은 모두 보존됩니다.')+btn('잠수정 타기','surface',true,f.fighting)
+      return trainButton(f)+guest(miniature('tide-actors',3),'아스텔행 잠수정','아스텔 마법학교로 돌아갑니다. 누벨의 역과 오늘의 기록은 모두 보존됩니다.')+btn('잠수정 타기','surface',true,f.fighting)
     case 'arrival':
       return picture(29,'누벨 왕립학당','지금부터 나의 첫 방학')+guest(miniature('tide-actors',0),'리엔','“여덟 시각의 기억을 가져와 줘. 첫 배가 뜨고, 꽃이 피고…… 우리가 살지 못한 그날을 돌려받자.”')+btn('리엔과 함께하기','join',true)
     case 'district':
@@ -111,7 +112,7 @@ export function oceanPanel(kind,f){
       return picture(31,'누벨 왕립학당 · 제2권 완결','처음 맞이한 내일')+
         '<p>달력이 두 번째 장으로 넘어갔습니다. 왕국의 마물과 보석함, 아직 개척하지 않은 길이 여러분을 기다립니다.</p>'+
         row('마지막 한 글자',s.choices[2]===1?'끝':'또')+row('완결 선물','기술 점수 +1　·　강화 결정 15개')+
-        inline(btn('별의 서고','library'),btn('공방','orb'),btn('다시 모험으로','close',true))
+        trainButton(f)+inline(btn('별의 서고','library'),btn('공방','orb'),btn('다시 모험으로','close',true))
     case 'guide':case 'captain':case 'record':
       return `${picture(28,'누벨　·　해저 왕국','통통 선장의 항해 수첩')}
         ${row('개통한 역',flags(s.visited)+' / 9')}${row('오늘의 기록',flags(s.stamps)+' / 8')}
