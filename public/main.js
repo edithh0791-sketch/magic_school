@@ -1,3 +1,4 @@
+import {mounts,riding,ride,chargeAt,activeMount} from './mounts.js'
 import {soulColors} from './techniques.js'
 import {admission} from './admission.js'
 import {barrierActive,changeDifficulty} from './combat-rules.js'
@@ -234,6 +235,7 @@ function visit(kind) {
   if(b.sky&&kind==='quest'&&guideLesson(b))return
   if(b.sky&&['map','school','quest'].includes(kind))kind='railInfo'
   if(kind==='admission')selectedStudent=profile.student
+  if(kind==='stable'&&!b.field){banner('필드에서 탈것을 선택하세요');return}
   if(kind==='postal'&&!b.field){banner('필드에서 우편함을 열 수 있어요.');return}
   if(kind==='student'&&!b.field){banner('필드에서 학생을 교대할 수 있어요.');return}
   if(kind==='map'&&!b.field)kind='school'
@@ -247,10 +249,29 @@ function visit(kind) {
 }
 $('interact').onclick = () => b.interact()
 $('use').onclick=()=>b.field?.interact()
+function toggleRide(i){
+  if(!b.field)return
+  if(i===undefined&&activeMount(b.field.t)<0){open('stable');return}
+  if(ride(b.field,i)){sound.play('tone',2);if(modal)close()}
+  else banner('전투와 각성, 회피가 끝난 뒤 탈 수 있어요.')
+}
+$('ride').onclick=()=>toggleRide()
 let lastMini=-1
 function fieldHud(f){
   const q=f.objective(),t=f.t
   const countdown=f.mail.elapsed||f.seconds||t.timer
+  const mount=activeMount(t),button=$('ride')
+  button.hidden=mount<0||f.fighting
+  if(!button.hidden){
+    button.setAttribute('aria-pressed',String(riding(f)))
+    button.style.setProperty('--stride',(f.charge/chargeAt*100)+'%')
+    setText(button.querySelector('span'),riding(f)?'내리기':'탑승')
+    if(button.dataset.animal!==String(mount)){
+      button.dataset.animal=mount
+      button.title=mounts[mount].name+'　·　마굿간 Y'
+      miniature(button.querySelector('canvas'),'mounts',mount)
+    }
+  }
   setText($('postbox').querySelector('span'),f.mail.local?'맡은 편지':'고민 우편함')
   setText($('place'),f.areas[f.z].name)
   setText($('minimap').querySelector('span'),f.ocean?'해저 지도　M':'세계 지도　M')
@@ -335,7 +356,7 @@ function hud() {
   $('game').classList.toggle('bunny',profile.student===2)
   $('game').classList.toggle('explore',!!b.field)
   $('minimap').hidden=$('interactControl').hidden=$('clock').hidden=!b.field
-  if(!b.field)$('use').hidden=true
+  if(!b.field)$('use').hidden=$('ride').hidden=true
   updateBoss()
   $('quick').hidden=!b.field||b.field.fighting
   $('postbox').hidden=!b.field||b.field.fighting||!b.field.mail.enabled
@@ -650,7 +671,7 @@ function input() {
 const shortcuts = {
   Escape: 'settings',
   KeyI: 'bag',
-  KeyU:'student',
+  KeyY:'stable',KeyU:'student',
   KeyK: 'book',
   KeyJ: 'log',
   KeyH: 'help',
@@ -706,6 +727,7 @@ window.addEventListener('keydown', (e) => {
   if (modal) return
   if(b.sky&&!e.repeat&&e.code==='KeyV'){guideLesson(b);return}
   if(b.field&&!e.repeat){
+    if(e.code==='ShiftLeft'||e.code==='ShiftRight'){toggleRide();return}
     if(e.code==='KeyG'){
       if(!b.field.interact())banner('가까운 인물이나 물건에 다가가세요')
       return
@@ -977,6 +999,7 @@ function worldAction(verb,key){
     $('panel').querySelector('.content').scrollTop=y
   }
   switch(verb){
+    case 'mount':if(modal==='stable')toggleRide(i);break
     case 'train':train();break
     case 'station':{
       if(!b.field||f.fighting||!schools[i]||t.tide.fin!==2||i===18&&!canReturn(t.sky))break

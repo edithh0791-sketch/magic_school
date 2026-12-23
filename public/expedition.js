@@ -1,3 +1,4 @@
+import {dismount,rideSpeed,riding} from './mounts.js'
 import {PostOffice} from './couriers.js'
 import {prepareEnemy,barrierActive} from './combat-rules.js'
 import {memoryTarget,trialInfo,winMemory} from './heirlooms.js'
@@ -54,7 +55,7 @@ export class Expedition {
   get date(){return (510+this.t.time*2+this.t.offset)%1440}
   get canFinish(){return flags(this.t.seals)===8&&flags(this.t.exams)===3}
   get active(){return this.b.field===this}
-  get speed(){return this.cool>0?271:354}
+  get speed(){return this.cool>0?271:354*(riding(this)?rideSpeed(this.t,this.ride):1)}
   get fighting(){return this.cool>0 || !!this.guardian}
   enter(revive=false){
     const {b,t}=this
@@ -70,6 +71,8 @@ export class Expedition {
     Object.assign(b.hero,pos,{hp:revive?b.hpMax:Math.min(t.hp||b.hpMax,b.hpMax),mp:revive?b.mpMax:Math.min(t.mp,b.mpMax),energy:t.energy,invincible:2})
     this.cool=0
     this.truce=2
+    this.ride=-1
+    this.charge=0
     this.pendingPanel=null
     this.lastRegion=this.z
     this.follower=null
@@ -127,6 +130,7 @@ export class Expedition {
     if(b.target&&!nearby.includes(b.target))b.target=null
   }
   provoke(e){
+    dismount(this,true)
     if(!e.alert){
       e.alert=true
       for(const o of this.b.enemies)if(dist(e,o)<185)o.alert=true
@@ -144,7 +148,7 @@ export class Expedition {
       return false
     }
     if(!e.alert){
-      if(this.truce<=0&&d<(e.rare?302:219)&&e.region&&this.z!==0)this.provoke(e)
+      if(!riding(this)&&this.truce<=0&&d<(e.rare?302:219)&&e.region&&this.z!==0)this.provoke(e)
       else{
         const t=this.t.time*.53+e.offset
         const x=e.home.x+Math.sin(t)*52,y=e.home.y+Math.sin(t*1.4)*31
@@ -207,6 +211,7 @@ export class Expedition {
     return true
   }
   startBoss(e){
+    dismount(this,true)
     this.cancel()
     this.b.zones=[];this.b.projectiles=[];this.b.devices=[];this.b.flowers=[]
     for(const enemy of this.b.enemies)if(enemy.alert)this.resetMob(enemy)
@@ -388,6 +393,7 @@ export class Expedition {
     b.reward(50,1,10)
     b.profile.potions=Math.min(b.profile.potions+2,99)
     this.say('첫 실습 준비금 · 50 골드, 강화 결정과 물약 2개')
+    this.say('우편 그리핀 포롱이 왔어요! Shift로 올라타세요.')
     this.save()
   }
   increment(z){
@@ -531,6 +537,7 @@ export class Expedition {
     const {b,t}=this
     t.time+=dt
     this.mail.before(dt)
+    if(this.fighting||this.siege)dismount(this,true)
     this.truce=Math.max(0,this.truce-dt)
     this.cool=Math.max(0,this.cool-dt)
     this.followCooldown-=dt

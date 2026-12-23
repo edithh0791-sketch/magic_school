@@ -2036,3 +2036,40 @@ h2::after {
 }
 .chart.zoomed .pin{display:none}
 .mapLayers .magnify{color:#fff4c3;background:#283861;border-color:#f6ca6d}
+
+#ride{
+  left:1.9em;top:23.2em;display:flex;align-items:center;min-width:9.6em;gap:.5em;
+  border-radius:3em;padding:.36em .57em .36em 3.4em;box-shadow:var(--shadow);
+  background:#142647e6;border:1px solid #e3cd88;font-weight:780
+}
+#ride canvas{position:absolute;width:3.9em;height:3.9em;left:-.58em;filter:drop-shadow(0 .17em .12em #13154785)}
+#ride span{font-size:.91em}
+#ride[aria-pressed=true]{background:linear-gradient(90deg,#327b79 var(--stride),#271d43 var(--stride));color:#fff2ad}
+#panel[data-page=stable]{width:min(56em,95vw)}
+.stableHeader{display:flex;justify-content:space-between;align-items:center;color:#ffebc5}
+.stableHeader span{font-size:.88em;color:#bcdbff}
+.stableList{display:grid;grid-template-columns:repeat(3,1fr);gap:1em}
+.stableList article{padding:.85em;border-radius:1em;background:#0c1a348c;border:1px solid #859ce059;display:flex;flex-direction:column;text-align:center}
+.stableList article.chosen{background:#334475cf;border-color:#ffd483}
+.saddleView{height:7.58em;position:relative;display:flex;align-items:center;justify-content:center;isolation:isolate}
+.saddleView:before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse,var(--glow),transparent 69%);opacity:.43;z-index:-1}
+.saddleView canvas{width:10.7em;height:10.7em;filter:drop-shadow(0 .4em .45em #0a0d2477)}
+.stableList .waiting canvas{filter:saturate(.55) brightness(.86)}
+.stableList article h3{margin:.1em 0}
+.stableList article p{flex:1;font-size:.86em;color:#dfebfa;margin:.4em .2em .8em;text-align:left}
+.stableList article>strong{color:#ffe39a;font-size:.93em}
+.stableList article>small{margin:.24em 0}
+.rideDetails{border-top:1px solid #93c6ff3a;padding:.55em 0;margin:.7em 0 .12em;color:#aaf5f5;font-size:.9em}
+@media(max-width:850px),(pointer:coarse),(max-aspect-ratio:21/20){
+ #ride{left:1.68em;top:26.75em;min-width:8.5em;padding:.62em .45em .62em 4.05em}
+ #ride canvas{width:4.65em;height:4.65em}
+ #ride kbd{display:none}
+ #ride span{font-size:1.18em}
+}
+@media(max-aspect-ratio:3/4){
+ #ride{top:auto;bottom:25%;font-size:1.17em}
+}
+@media(max-height:540px) and (min-aspect-ratio:13/10){
+ #ride{left:1.72em;top:11.2em}
+}
+@media(max-width:670px){.stableList{grid-template-columns:1fr 1fr;gap:.55em}.stableList article{padding:.55em}.saddleView{height:6em}.saddleView canvas{width:8.4em;height:8.4em}}

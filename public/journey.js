@@ -134,7 +134,7 @@ export function worldPanel(kind,b){
     case 'faculty':
       return `${npc(1,'오르 교수','수호자들이 지키던 여덟 음표를 모으고 실습 던전 세 곳을 통과하면 월식의 틈이 열릴 거야. 그 안에 아리아가 기다리고 있단다.')}
       ${score(t)}${inline(btn('실습 던전','school',true),btn('진행 중인 모험','journey'))}
-      ${inline(btn('교내 의뢰','jobs'),btn('학생 교대','student'))}`
+      ${inline(btn('교내 의뢰','jobs'),btn('마굿간','stable'),btn('학생 교대','student'))}`
     case 'journey':{
       const q=f.objective()
       const zone=t.tracking

@@ -1,3 +1,4 @@
+import {stable} from './mounts.js'
 import {scores,selectScore} from './score.js'
 import {railPanel,railTitles,trainButton} from './rail-panel.js'
 import {postalTitles,postalPanel} from './postal-panel.js'
@@ -27,7 +28,7 @@ const choices = (entry) => {
     ${['A', 'B'].map((l) => `<button class="choice" data-act="choose-${l}"><strong>${text(e['option' + l])}</strong><small>${gifts[e['gift' + l]]}</small></button>`).join('')}`
 }
 export const titles = {
-  ...railTitles,admission:'학생 명부',
+  ...railTitles,stable:'별바람 마굿간',admission:'학생 명부',
   ...shopTitles,...postalTitles,
   mode:'난이도와 전투 규칙',medals:'시련 훈장',
   ...worldTitles,
@@ -76,6 +77,7 @@ export function panelHTML(kind, b, prefs, director, logs, toStage, {shelf, trade
           ? '전투 중에 다음 사건을 요청합니다.'
           : '로컬 사건만 생성합니다.'
   switch (kind) {
+    case 'stable':return b.field?stable(b.field):''
     case 'mode':return modePanel(b)
     case 'medals':return medalPanel(p.travel)
     case 'library':return library(p,shelf)
@@ -83,7 +85,7 @@ export function panelHTML(kind, b, prefs, director, logs, toStage, {shelf, trade
       return `
       <p>${b.field?'퀘스트를 누르면 다음 목표까지 길을 안내해요. NPC나 채집물을 직접 눌러도 좋아요.':'세 차례의 마물 습격을 막으세요. 이동하거나 공격하면 전투가 시작돼요.'}</p>
       ${b.field?row('상호작용 · 목표까지 자동 이동','G · V'):''}
-      ${b.field?row('고민 우편함 · 마물 우편단','N'):''}
+      ${b.field?row('고민 우편함 · 마물 우편단','N')+row('탑승과 내리기 · 마굿간','Shift · Y'):''}
       ${row('이동', 'W A S D · 방향키 · 우클릭')}
       ${row('기본 공격 · 길게 눌러 연사', 'Z · 마우스 왼쪽')}
       ${row('주력 기술 · 범위 기술 · 방어', 'Q · E · R')}
@@ -180,6 +182,7 @@ export function panelHTML(kind, b, prefs, director, logs, toStage, {shelf, trade
         )
         .join('')}
       ${row('누적 실습 완료', p.wins + '회')}
+      ${b.field?button('별바람 마굿간　·　Y','stable'):''}
       ${b.field?'<div class="split">'+button('학생 교대','student')+(b.field.ocean?button('아스텔','surface',false,b.field.fighting):button('교내 의뢰','jobs'))+button('귀환','warp-0',false,b.field.fighting)+'</div>':button('모험으로 복귀','leave')}`
     case 'confirm':
       return `

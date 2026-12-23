@@ -1,3 +1,4 @@
+import {dismount,ridingStep,riding} from './mounts.js'
 import {beginSeal,nextSeal} from './sky-seals.js'
 import {empower} from './skyways.js'
 import {skyStep,skyTransition,lessonComplete} from './sky-battle.js'
@@ -758,6 +759,7 @@ export class Battle {
       return false
     }
     this.begin()
+    if(this.field&&i!==5&&i!==6)dismount(this.field,i<=2||i>=7)
     if(this.field && i<3 && !(sword && !i && this.field.pursuit===target))this.field.cancel()
     if(target?.lock&&target.lock.kind!==3&&i<3)return false
     if (sword && i === 0 && distance(h, target) > 144 + target.size * 0.23) {
@@ -1156,6 +1158,7 @@ export class Battle {
     if (h.dash > 0) {
       this.fx.push({
         kind: 'ghost',
+        mount:riding(this.field)?this.field.ride:-1,
         x: h.x,
         y: h.y,
         face: h.face,
@@ -1175,6 +1178,7 @@ export class Battle {
     }
     if(this.field){
       this.field.nav.resolve(h,old)
+      ridingStep(this.field,old)
       this.field.after(dt)
     }else constrain(h)
     this.petStep(dt)

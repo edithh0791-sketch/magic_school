@@ -2,6 +2,14 @@ import {art} from './art.js'
 // Each entry is a tightly framed area of one illustration atlas, in original pixels.
 const sheetGrid=(cols=3,cell=418)=>Array.from({length:9},(_,i)=>[(i%cols)*cell+3,Math.floor(i/cols)*cell+3,cell-6,cell-6])
 export const frames={
+  riders:[
+    [71,9,400,490],[547,8,403,493],[1054,5,399,496],
+    [56,508,418,508],[537,514,430,502],[1047,525,417,491]
+  ],
+  mounts:[
+    [11,89,484,336],[497,79,514,337],[1024,80,496,338],
+    [6,553,479,364],[497,574,515,345],[1021,543,514,374]
+  ],
   railcast:[[121,5,404,613],[689,2,516,617],[0,618,641,631],[662,677,591,534]],
   guardians1:[
     [5,5,403,383],[418,0,416,393],[836,12,414,375],

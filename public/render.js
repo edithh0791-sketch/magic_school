@@ -1,3 +1,5 @@
+import {drawRider} from './mount-art.js'
+import {riding} from './mounts.js'
 import {drawSpell,specialMissile,deviceBody} from './spell-art.js'
 import {classroom,lessonCircles} from './sky-art.js'
 import {bossSprite} from './skyways.js'
@@ -375,7 +377,8 @@ function effects(c, f, t) {
     label(c, f.text, x, y - 65 * Math.sqrt(p), f.big ? 35 : 26, color, '#412040', 950)
   } else if (kind === 'ghost') {
     c.globalAlpha = (1 - p) * 0.32
-    heroSprite(c, { ...f, move: true, walk: 1 }, t)
+    if(f.mount>=0)drawRider(c,{...f,walk:1},t,f.mount,0,true)
+    else heroSprite(c, { ...f, move: true, walk: 1 }, t)
   } else if (kind === 'slash') {
     c.translate(x, y - 48)
     c.scale(f.face, 0.57)
@@ -561,7 +564,10 @@ export class Renderer {
     const hover = cursor && this.enemyAt(b, cursor)
     for (const a of actors) {
       if(b.field){
-        if(a===b.hero)drawHero(c,a,t,b.badge)
+        if(a===b.hero){
+          if(riding(b.field))drawRider(c,a,reduce?0:t,b.field.ride,b.field.charge)
+          else drawHero(c,a,t,b.badge)
+        }
         else if(a.wild!==undefined)drawEnemy(c,a,t,b.event,a===hover,a===b.target)
         else this.landscape.actor(c,b.field,a,reduce?0:t)
         continue
