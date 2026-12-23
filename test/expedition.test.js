@@ -209,5 +209,5 @@ test('invalid travel data and old saves receive safe defaults',()=>{
   assert.deepEqual(t.gathered,{})
   assert.deepEqual(t.skills[0],[0,0,0,0])
 })
-for(const i of [0,1,2])test('student '+i+' walks all eight regions, clears all exams, saves and graduates',()=>campaign(i,world))
+for(const i of [0,1,2,3,4,5])test('student '+i+' walks all eight regions, clears all exams, saves and graduates',()=>campaign(i,world))
 

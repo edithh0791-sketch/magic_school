@@ -1,7 +1,7 @@
 import { art, oval, star, glow, seal, item, familiar, PI, TAU } from './art.js'
 import { elements, locations, seeded } from './events.js'
 import { clamp,students } from './game.js'
-import { frames,beastAtlas,beastRect,label,shadow } from './sprites.js'
+import { sprite,frames,beastAtlas,beastRect,label,shadow } from './sprites.js'
 import { Landscape } from './landscape.js'
 
 const rects = [
@@ -39,8 +39,20 @@ const wolfFrames = [
   [728, 620, 439, 633],
 ]
 const campusRects=frames['campus-sprites']
+const alternateAwake=[
+  [[85,0,480,584],[630,17,619,540],[9,700,695,518],[673,585,514,630]],
+  [[146,2,334,603],[678,12,518,553],[65,620,477,634],[765,609,348,645]],
+  [[34,0,551,618],[620,5,624,571],[20,637,594,615],[630,625,585,625]]
+]
+const alternateFrames=[
+  [[96,0,404,583],[650,16,566,539],[47,718,633,495],[732,591,443,616]],
+  [[153,6,310,594],[703,24,473,539],[94,626,437,619],[801,619,287,623]],
+  [[77,2,440,617],[633,29,571,541],[30,671,567,571],[671,628,481,616]]
+]
 const moonFrames=[[52,0,480,625],[620,0,582,615],[0,631,611,623],[781,625,362,629]]
 const bowFrames=[[65,1,457,625],[656,1,541,618],[18,635,575,611],[793,628,335,619]]
+const standing=[heroFrames,wolfFrames,bowFrames,...alternateFrames]
+const awakened=[...awakeFrames,moonFrames,...alternateAwake]
 function drawPoint(c, p, t, active) {
   const rect = campusRects[p.id],
     height = p.size * (1 + (p.material ? 0 : Math.sin(t * 3 + p.x) * 0.018)),
@@ -59,13 +71,21 @@ function heroSprite(c, h, t) {
   const frame = h.attack ? 2 : h.move ? (h.back && !h.dash ? 3 : 1) : 0
   const jump = h.move ? Math.abs(Math.sin(h.walk)) * 9 : Math.sin(t * 3) * 1.8
   const height = (frame === 1 ? 125 : 139) + jump * 0.24 + (h.awake ? 14 : 0)
-  const r = (h.student===2?(h.awake?moonFrames:bowFrames):h.awake ? awakeFrames[h.student] : h.student ? wolfFrames : heroFrames)[frame],
+  const r = (h.awake?awakened:standing)[h.student][frame],
     w = (r[2] / r[3]) * height
   c.save()
   c.translate(h.x, h.y - jump + 3)
   c.scale(h.face, 1)
   if (h.flash > 0) c.filter = 'brightness(1.8) saturate(0.3)'
   if (h.move && !h.attack) c.rotate(0.04 * Math.sin(h.walk * 2))
+  // The two blades on the lower row of the cat sheet share a small strip of x coordinates.
+  if(h.awake&&h.student===3&&frame>=2){
+    const y=-height+height*(1000-r[1])/r[3], x=-w*.51
+    c.beginPath()
+    c.rect(x+(frame===3?w*.07:0),-height,frame===3?w*.93:w,y+height)
+    c.rect(x,y,frame===2?w*.94:w,-y)
+    c.clip()
+  }
   const sheet = students[h.student].art + (h.awake ? '-awake' : '')
   c.drawImage(art[sheet], ...r, -w * (frame === 0 ? 0.56 : 0.51), -height, w, height)
   c.restore()
@@ -101,6 +121,12 @@ function drawHero(c, h, t) {
       star(c, h.x + Math.sin(i * 45 + t) * 65, h.y - ((43 * i + t * 100) % 155), 6, '#fffad9')
   }
   heroSprite(c, h, t)
+  if(h.song||h.haste){
+    for(let i=0;i<4;i++){
+      const a=t*3+i*1.57
+      label(c,h.song?'♪':'✧',h.x+Math.cos(a)*65,h.y-59+Math.sin(a)*40,23,h.song?'#bafffb':'#faecff','#3e6e89')
+    }
+  }
   if (h.invincible > 0.55)
     oval(
       c,
@@ -261,7 +287,7 @@ function bullet(c, b, t) {
   c.save()
   c.translate(b.x, b.y - (b.kind === 'enemy' ? 18 : 42))
   c.rotate(b.a)
-  const color = b.kind==='arrow'?'#38ff88':b.kind === 'enemy' ? '#ff264b' : b.kind === 'ice' ? '#388bff' : '#00e5ff'
+  const color = b.color||({dagger:'#c871fa',music:'#69ffdd',shot:'#ffb235'})[b.kind]||(b.kind==='arrow'?'#38ff88':b.kind === 'enemy' ? '#ff264b' : b.kind === 'ice' ? '#388bff' : '#00e5ff')
   c.shadowColor = color
   c.shadowBlur = 12
   const g = c.createLinearGradient(-84, 0, 0, 0)
@@ -273,7 +299,16 @@ function bullet(c, b, t) {
   c.lineTo(1, -11)
   c.lineTo(1, 11)
   c.fill()
-  if(b.kind==='arrow'){
+  if(b.kind==='music'){
+    c.rotate(-b.a)
+    label(c,'♪',0,0,35,'#fffee4','#0e998a')
+  }else if(b.kind==='spark'||b.kind==='shot'){
+    oval(c,0,0,15,12,color,'#fff3cb',3)
+    star(c,0,0,15,'#fffded',4,t*5)
+  }else if(b.kind==='dagger'){
+    c.beginPath();c.moveTo(28,0);c.lineTo(-9,-9);c.lineTo(-20,0);c.lineTo(-9,9);c.closePath()
+    c.fillStyle='#fff';c.fill();c.strokeStyle='#aa51ed';c.lineWidth=3;c.stroke()
+  }else if(b.kind==='arrow'){
     c.beginPath()
     c.moveTo(27,0);c.lineTo(-10,-12);c.lineTo(0,0);c.lineTo(-10,12);c.closePath()
     c.fillStyle='#ebffcc';c.fill()
@@ -457,6 +492,14 @@ export class Renderer {
     }
     for (const e of b.enemies) danger(c, e)
     for (const z of b.zones) {
+      if(z.kind==='skill'){
+        if(z.life>.64||z.cut)continue
+        oval(c,z.x,z.y,z.r,z.r*.72,z.color+'27',z.color,2)
+        c.save();c.translate(z.x,z.y);c.scale(1,.72)
+        seal(c,0,0,z.r*.93,-t*.86,z.color)
+        c.restore()
+        continue
+      }
       if(['beam','ring','shelter'].includes(z.kind)){markedZone(c,z,t);continue}
       const friendly = z.kind === 'meteor',
         color = z.kind==='thorn'?'#ff8ab9':friendly ? '#ffc13b' : '#ff3333'
@@ -495,12 +538,26 @@ export class Renderer {
       else drawEnemy(c, a, t, b.event, a === hover, a === b.target)
       c.restore()
     }
+    for(const device of b.devices){
+      const {x,y,color}=device
+      shadow(c,x,y,42)
+      c.save()
+      c.translate(x,y-34+Math.sin(t*6)*4)
+      glow(c,0,0,64,color+'a0')
+      seal(c,0,0,43,t,color)
+      oval(c,0,0,28,28,'#152448','#ffce7c',3)
+      c.beginPath();c.arc(0,0,26,0,TAU);c.clip()
+      if(b.hero.student===5)c.drawImage(art.cannon,263,24,205,184,-31,-29,61,56)
+      else c.drawImage(art.noa,158,0,325,287,-29,-22,55,48)
+      c.restore()
+    }
     if (b.pet) {
       const p = b.pet,
         py = p.y - 52 + Math.sin(t * 4) * 7
       shadow(c, p.x, p.y, 27)
       glow(c, p.x, py, 52, elements[p.event.element][1] + 'aa')
-      c.drawImage(familiar(p.event), p.x - 40, py - 40, 80, 80)
+      if(p.wild!==undefined)sprite(c,beastAtlas(p.wild),p.wild%12,p.x,py+30,68,b.hero.face===1)
+      else c.drawImage(familiar(p.event), p.x - 40, py - 40, 80, 80)
       star(c, p.x, py - 43, 7, '#ffec8e')
     }
     for (const p of b.projectiles) bullet(c, p, t)

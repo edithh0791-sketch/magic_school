@@ -105,4 +105,4 @@ export function campaign(student,world,log=()=>{}){
   assert.deepEqual(loadProfile(JSON.parse(JSON.stringify(p))),p)
   return {p,f,b}
 }
-if(process.argv[1]?.endsWith('/campaign.js'))for(const i of [0,1,2])campaign(i,undefined,console.log)
+if(process.argv[1]?.endsWith('/campaign.js'))for(const i of [0,1,2,3,4,5])campaign(i,undefined,console.log)

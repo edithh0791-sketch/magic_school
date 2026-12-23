@@ -10,7 +10,7 @@
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
     "test": "node --test test/*.test.js",
-    "test:browser": "npm run build && node test/browser.js",
+    "test:browser": "npm run build && node test/browser.js && node test/atlas-browser.js",
     "build": "node scripts/offline.js",
     "check:codex": "node scripts/check-codex.js"
   },

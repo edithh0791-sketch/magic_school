@@ -1,6 +1,12 @@
 import {art} from './art.js'
 // Each entry is a tightly framed area of one illustration atlas, in original pixels.
+const sheetGrid=(cols=3,cell=418)=>Array.from({length:9},(_,i)=>[(i%cols)*cell+3,Math.floor(i/cols)*cell+3,cell-6,cell-6])
 export const frames={
+  folk:sheetGrid(),biome:sheetGrid(),landmarks:[
+    [0,0,409,396],[415,0,427,398],[854,0,399,398],
+    [1,400,413,404],[419,397,409,398],[833,402,421,382],
+    [0,804,411,404],[418,799,410,416],[837,789,417,419]
+  ],
   wild:[
     [7,110,284,249],[310,97,284,264],[609,82,282,277],[926,80,318,278],
     [7,430,292,334],[318,477,285,285],[615,463,305,290],[946,409,292,361],

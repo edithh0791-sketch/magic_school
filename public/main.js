@@ -1,3 +1,7 @@
+import {Reader,scenesFor} from './reader.js'
+import {promote,classId,practiceNeeded} from './classes.js'
+import {skillIcon} from './career-panel.js'
+import {accept,finish,solve,solveAsWalk,residentGoal} from './residents.js'
 import {Expedition} from './expedition.js'
 import {learn,respec,handleGear,flags,remainingSP} from './progress.js'
 import {regions,regionAt,clockText,dist} from './atlas.js'
@@ -48,6 +52,7 @@ const director = new Director(() => {
 })
 const b = new Battle(profile, onBattle)
 const expedition=new Expedition(b)
+const reader=new Reader(profile)
 let modal = '',
   nextStage = 0,
   logs = [],
@@ -98,7 +103,7 @@ function onBattle(type, info) {
       banner('✦　'+regions[info].name+'　✦')
       break
     case 'campusMenu':
-      open(info)
+      narrative(info)
       break
     case 'gather':
       sound.play('kill')
@@ -108,7 +113,9 @@ function onBattle(type, info) {
     case 'save':
       save()
       break
+    case 'special':sound.play('level');banner(info,1);break
     case 'level':
+      if([5,12].includes(profile.level))message('전직과 수련을 확인하세요 [P]')
       message('레벨 업! ' + b.student.name + ' · Lv. ' + profile.level)
       banner('✦　LEVEL UP　·　Lv. ' + profile.level + '　✦')
       break
@@ -157,7 +164,7 @@ function onBattle(type, info) {
       if(b.field&&type==='lost'){
         save()
         open('rescue')
-      }else open(type)
+      }else narrative(type)
       break
   }
 }
@@ -183,9 +190,13 @@ function enterWorld(home=false) {
   close()
 }
 function visit(kind) {
+  if(kind==='student'&&!b.field){banner('필드에서 학생을 교대할 수 있어요.');return}
   if(kind==='map'&&!b.field)kind='school'
   if(kind==='map'){expedition.selection=expedition.z;expedition.pin=null}
-  if(kind==='quest'&&b.field)kind='journey'
+  if(kind==='quest'&&b.field){
+    if(expedition.arrival){expedition.cancel();return}
+    kind='journey'
+  }
   open(kind)
 }
 $('interact').onclick = () => b.interact()
@@ -217,17 +228,19 @@ function updateBoss(){
   }
 }
 const bar = $('hotbar')
-const slots = spells.map((s, i) => {
+const slots = [...spells,{key:'C',name:'전직 기술'},{key:'X',name:'상위 기술'}].map((s, i) => {
   const el = document.createElement('button')
   el.className = 'slot'
+  el.hidden=i>=7
   el.setAttribute('aria-label', s.name + ' ' + s.key)
   el.innerHTML =
-    (i < 6 ? `<i class="spell-image s${i}"></i>` : '<i class="item i2"></i><small></small>') +
+    (i>=7?'<i></i>':i < 6 ? `<i class="spell-image s${i}"></i>` : '<i class="item i2"></i><small></small>') +
     '<em></em><strong></strong><kbd>' +
     s.key +
     '</kbd>'
   el.onpointerenter = () => {
-    const s = b.student.skills[i]
+    const s = b.skill(i)
+    if(!s)return
     const tip = $('tooltip'),
       box = el.getBoundingClientRect()
     tip.innerHTML = `<b>${s.name}</b><small>${s.mp ? '마나 ' + s.mp + ' · ' : ''}${s.cd}초</small>${s.desc}`
@@ -263,7 +276,7 @@ const hp = $('hp'),
   combo = $('combo')
 function hud() {
   const h = b.hero,
-    spells = b.student.skills,
+    spells = slots.map((_,i)=>b.skill(i)),
     campus = b.state === 'campus'
   $('game').classList.toggle('wolf', profile.student===1)
   $('game').classList.toggle('bunny',profile.student===2)
@@ -271,12 +284,23 @@ function hud() {
   $('minimap').hidden=$('interactControl').hidden=$('clock').hidden=!b.field
   if(!b.field)$('use').hidden=true
   updateBoss()
+  $('quick').hidden=!b.field||b.field.fighting
   $('game').classList.toggle('awakened', h.awake > 0)
-  if (bar.dataset.student !== String(profile.student)) {
-    bar.dataset.student = profile.student
+  const rank=classId(profile),code=profile.student+'-'+rank
+  const canPromote=!rank?profile.level>=5:rank<3&&profile.level>=12&&profile.travel.training[profile.student]>=practiceNeeded
+  $('game').classList.toggle('canPromote',canPromote)
+  $('game').classList.toggle('skilled',!!rank)
+  if (bar.dataset.student !== code) {
+    bar.dataset.student = code
+    $('game').dataset.hero=b.student.art
     setText(document.querySelector('.who strong'), b.student.name)
-    setText(document.querySelector('.who span'), b.student.job)
-    slots.forEach(({ el }, i) => el.setAttribute('aria-label', spells[i].name + ' ' + spells[i].key))
+    setText(document.querySelector('.who span'), b.title)
+    slots.forEach(({el},i)=>{
+      el.hidden=!spells[i]
+      if(!spells[i])return
+      el.setAttribute('aria-label',spells[i].name+' '+spells[i].key)
+      if(i>=7)el.firstElementChild.outerHTML=skillIcon(profile.student,(rank-1)%2+1,spells[i].key)
+    })
   }
   bar.hidden = campus
   $('campusbar').hidden = !campus
@@ -343,6 +367,7 @@ function hud() {
   setText(codex,b.field?'음표 '+flags(profile.travel.seals)+' / 8':'Codex · ' + status)
   codex.classList.toggle('live', status === '연결됨')
   for (const [i, o] of slots.entries()) {
+    if(!spells[i])continue
     const delay = h.cd[i]
     o.el.classList.toggle('charged', i === 4 && h.energy >= 100)
     o.el.classList.toggle('lacking', h.mp < spells[i].mp)
@@ -361,6 +386,24 @@ function stopInputs() {
   cursor = null
   $('tooltip').hidden = true
 }
+function narrative(kind){
+  const ids=scenesFor(kind,b,expedition)
+  if(kind==='finale'&&expedition.t.finale===2){
+    expedition.t.decisions[3]=0
+    if(!ids.includes(24))ids.push(24)
+  }
+  if(reader.begin(ids,kind)){
+    save()
+    open('story')
+  }else open(kind)
+}
+function turn(verb,index){
+  const next=verb==='decision'?reader.pick(index):reader.move(verb==='prev'?'back':verb)
+  b.hero.hp=Math.min(b.hpMax,b.hero.hp)
+  save()
+  if(verb==='decision')sound.play('tone',index+2)
+  open(next)
+}
 function open(kind) {
   stopInputs()
   modal = kind
@@ -371,7 +414,7 @@ function open(kind) {
   const panel = $('panel')
   panel.dataset.page=kind
   if(kind==='map'&&!Number.isInteger(expedition.selection))expedition.selection=expedition.z
-  panel.innerHTML = `<header><h2 id="heading">${titles[kind]}</h2>${locked ? '' : '<button class="close" data-act="close" aria-label="닫기">×</button>'}</header><div class="content">${panelHTML(kind, b, prefs, director, logs, nextStage)}</div>`
+  panel.innerHTML = kind==='story'?reader.html():`<header><h2 id="heading">${titles[kind]}</h2>${locked ? '' : '<button class="close" data-act="close" aria-label="닫기">×</button>'}</header><div class="content">${panelHTML(kind, b, prefs, director, logs, nextStage)}</div>`
   if(kind==='map')drawMap($('chart'),expedition,expedition.selection)
   for(const canvas of panel.querySelectorAll('[data-sprite]')){
     const [key,i]=canvas.dataset.sprite.split(' ')
@@ -395,6 +438,7 @@ function close() {
   stopInputs()
 }
 function dismiss() {
+  if(modal==='story'){turn('skip');return}
   if (!['choice', 'lost', 'won','rescue'].includes(modal)) close()
 }
 $('hud').addEventListener('click', (e) => {
@@ -445,7 +489,9 @@ $('veil').onclick = (e) => {
       break
     case 'swap':
       if(b.field?.fighting){close();banner('전투가 끝난 뒤 교대해 주세요');return}
+      const health=b.hero.hp/b.hpMax
       profile.student = Number(key)
+      b.hero.hp=b.hpMax*health
       save()
       enterWorld()
       banner(b.student.name + ' · ' + b.student.job)
@@ -500,15 +546,24 @@ function input() {
 const shortcuts = {
   Escape: 'settings',
   KeyI: 'bag',
+  KeyU:'student',
   KeyK: 'book',
   KeyJ: 'log',
   KeyH: 'help',
-  KeyM:'map',KeyT:'school',KeyB:'guide',
+  KeyL:'library',KeyM:'map',KeyT:'school',KeyB:'guide',KeyP:'career',
 }
-const casts = ['KeyZ', 'KeyQ', 'KeyE', 'KeyR', 'KeyF', 'Space', 'Digit1']
+const casts = ['KeyZ', 'KeyQ', 'KeyE', 'KeyR', 'KeyF', 'Space', 'Digit1','KeyC','KeyX']
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey || !ready) return
   if (!e.repeat) sound.unlock()
+  if(modal==='story'&&['Space','Enter','ArrowLeft','ArrowRight','Digit1','Digit2','Digit3'].includes(e.code)){
+    e.preventDefault()
+    if(!e.repeat){
+      if(e.code.startsWith('Digit'))turn('decision',Number(e.code.slice(-1)))
+      else turn(e.code==='ArrowLeft'?'prev':'next')
+    }
+    return
+  }
   const menu = shortcuts[e.code]
   if (menu && !e.repeat) {
     if (modal) {
@@ -516,6 +571,7 @@ window.addEventListener('keydown', (e) => {
     } else visit(menu)
     return
   }
+  if(modal==='activity'&&expedition.activity?.z===8&&e.code==='Space'&&!e.repeat){e.preventDefault();worldAction('move','0');return}
   if(modal==='fishing'&&e.code==='Space'&&!e.repeat){
     e.preventDefault()
     worldAction(expedition.fishing.status?'recast':'reel')
@@ -641,6 +697,12 @@ function frame(now) {
       lastHUD = now
     }
   }
+  if(modal==='activity'&&expedition.activity?.z===8){
+    const a=expedition.activity
+    a.phase+=dt*(2.7+.55*a.stage)
+    a.value=.5-.48*Math.cos(a.phase)
+    $('needle').style.left=a.value*100+'%'
+  }
   if(modal==='fishing'&&!expedition.fishing.status){
     const fish=expedition.fishing
     fish.phase+=dt*2.66
@@ -653,6 +715,12 @@ let began = 0
 try {
   await preload()
   enterWorld()
+  if(reader.resume()){
+    if(reader.after==='seal')expedition.lastSeal=[...profile.travel.chapters].reverse().find(id=>id>=9&&id<=16)-8
+    if(reader.after==='chapter'&&reader.id>=1&&reader.id<=8)expedition.current=expedition.byId['way'+reader.id]
+    if((reader.after==='seal'&&!expedition.lastSeal)||(reader.after==='chapter'&&!expedition.current))reader.after='library'
+    open('story')
+  }
   hud()
   $('loading').hidden = true
   $('hud').hidden = false
@@ -674,6 +742,48 @@ function worldAction(verb,key){
     $('panel').querySelector('.content').scrollTop=y
   }
   switch(verb){
+    case 'prev':case 'next':case 'skip':case 'decision':
+      turn(verb,i)
+      break
+    case 'ending':
+      if(reader.begin([24],'library',true,i))open('story')
+      break
+    case 'read':
+      if(t.chapters.includes(i)){reader.begin([i],'library',true);open('story')}
+      break
+    case 'mainquest':t.side=0;save();open('journey');break
+    case 'residentgo':
+      close()
+      if(t.favors[i]===1&&solveAsWalk(i)){t.side=i;f.navigate()}
+      else f.go(f.byId['resident'+i],true)
+      break
+    case 'friend':
+      if(b.befriend(i)){
+        close();banner(b.pet?'새로운 동료와 모험을 시작해요':'동행을 해제했어요')
+      }
+      break
+    case 'favor':
+      if(finish(f,i)){sound.play('level');open('friendship');break}
+      if(accept(f,i)){
+        if(solveAsWalk(i)){close();f.navigate()}
+        else open('activity')
+      }
+      break
+    case 'move':
+      if(solve(f.activity,i,b.rand)&&finish(f,f.activity.z)){sound.play('level');open('friendship')}
+      else open('activity')
+      break
+    case 'class':
+      if(b.field&&!b.field.fighting&&promote(profile,i)){
+        b.hero.cd[7]=0;b.hero.cd[8]=0
+        b.hero.hp=Math.min(b.hero.hp,b.hpMax)
+        save()
+        close()
+        sound.play('level')
+        b.burst(b.hero,'#fddb67',191,'level')
+        banner('✦ '+b.title+' 전직! ✦',2.5)
+      }
+      break
     case 'learn':
       if(learn(profile,i)){sound.play('pickup');refresh()}
       break

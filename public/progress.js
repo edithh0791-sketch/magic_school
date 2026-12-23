@@ -1,3 +1,4 @@
+import {chapterCount,isChapter,bookmark} from './chapters.js'
 import {W,H,home,regions} from './atlas.js'
 import {pick} from './events.js'
 export const flags = (list) => list.filter(Boolean).length
@@ -52,7 +53,7 @@ export function travelData(data,p){
   const visited=list(9,i=>!i||seals[i]||t.visited?.[i]===true)
   const exams=list(3,i=>i<p.unlocked||t.exams?.[i]===true)
   const spent=p.level-1+flags(seals)+flags(exams)
-  const skills=list(3,i=>{
+  const skills=list(6,i=>{
     const rank=list(4,k=>integer(t.skills?.[i]?.[k],5))
     return rank.reduce((a,b)=>a+b,0)>spent?[0,0,0,0]:rank
   })
@@ -63,11 +64,18 @@ export function travelData(data,p){
     if(/^node[0-8]-(?:[0-9]|1[0-8])$/.test(k)&&v>time&&bound(v,time+180))gathered[k]=v
   }
   const boxes=Array.isArray(t.boxes)?Array.from(new Set(t.boxes.filter(id=>/^box[0-8]-[0-3]$/.test(id)&&typeof id==='string'))):[]
+  const chapters=Array.isArray(t.chapters)?Array.from(new Set(t.chapters.filter(isChapter))):[]
   const progress=list(9,i=>seals[i]?regions[i].goal:integer(t.progress?.[i],regions[i].goal||0))
   if(progress[6]<3&&!bound(t.timer,40))progress[6]=0
   return {
     x:bound(t.x,W,home.x),y:bound(t.y,H,home.y),time,offset:bound(t.offset,1440),
     hp:bound(t.hp,10000),mp:bound(t.mp,300,150),energy:bound(t.energy,100),
+    decisions:list(4,i=>integer(t.decisions?.[i],i===3?3:2)),
+    endings:list(3,i=>t.endings?.[i]===true),
+    chapters,bookmark:bookmark(t.bookmark,chapters),
+    narrator:list(chapterCount,i=>integer(t.narrator?.[i],5,p.student)),
+    paths:list(6,i=>integer(t.paths?.[i],p.level<5?0:p.level<12?2:4)),
+    training:list(6,i=>integer(t.training?.[i],3)),
     enrolled:t.enrolled===true,visited,seals,exams,progress,skills,
     tracking:integer(t.tracking,8,1),timer:bound(t.timer,40),
     escort:!progress[1]&&t.escort===true,
@@ -75,6 +83,9 @@ export function travelData(data,p){
     caught:list(9,i=>integer(t.caught?.[i])),fish:integer(t.fish),food:bound(t.food,900),
     bag,equipped:list(3,i=>t.equipped?.[i]?.slot===i?validItem(t.equipped[i]):null),
     finale:integer(t.finale,2),timesWon:integer(t.timesWon),
+    favors:list(9,i=>integer(t.favors?.[i],2)),
+    side:integer(t.side,8),post:integer(t.post,7),cubs:integer(t.cubs,7),rescued:integer(t.rescued,3),
+    friend:integer(t.friend,8),
     jobs:list(5,i=>integer(t.jobs?.[i],2)),kills:integer(t.kills),harvests:integer(t.harvests),cooked:integer(t.cooked)
   }
 }

@@ -50,6 +50,7 @@ export const wildlife=[
   ['선인볼','nova',90,'따가운 가시 사이로 한 송이 꽃을 피웠다.'],
   ['용암 도롱뇽','volley',110,'콧노래를 부르다 재채기하면 화산이 폭발한다.'],
 ]
+export const folkNames=['','우편새 삐오','찻집 주인 라라','선원 마루','시계지기 호두','달나방 네비','산장지기 코비','발명가 파샤','대장장이 잿비']
 export const materials=['flowers','mushrooms','amber']
 export const materialNames=['별꽃','복숭아버섯','태양석']
 export const notes=['도','레','미','파','솔','라','시','높은 도']
@@ -133,9 +134,14 @@ export function buildWorld(){
           at('tower'+i+'-','tower',dx,dy,z===5?bellNames[i]+'의 종':(i+1)+'번 봉화',132,{order:i})
       }
       if(z===8)at('rift','rift',-1282,-657,'월식의 틈',287)
-      const site=z===7?10:z===1?11:5
-      if(z!==1)scatter(x+515,y-255,site===5?'places':'props',site,310,89,42)
-      scatter(x-730,y+315,'props',10,165,52,23)
+      scatter(x+495,y-101,'landmarks',z-1,z===3||z===4?421:373,136,56)
+      at('resident','resident',391,76,folkNames[z],117)
+      if(z===6){
+        for(const [i,[dx,dy]] of [[-1450,620],[1254,892],[1483,-698]].entries())
+          at('cub'+i+'-','cub',dx,dy,'길 잃은 꼬마 곰',89,{order:i})
+      }
+      for(let i=0;i<5;i++)scatter(x+327+i*73,y-75+Math.sin(i)*27,'biome',z-1,72+i%2*26)
+      scatter(x-730,y+315,'biome',z-1,189,48,20)
       for(let j=0;j<6;j++)scatter(x-10+Math.cos(j*1.047)*198,y+Math.sin(j*1.047)*111,'props',z===6?9:2,32+rnd()*19)
     }
     const pond={x:x-1300,y:y+(z===0?859:z===8?1030:-878),rx:z===3?650:449,ry:z===3?438:281}
@@ -178,10 +184,13 @@ export function buildWorld(){
       if(large) {
         const rock=(z>=7?rnd()<.68:rnd()<.2)
         const size=rock?72+rnd()*113:193+rnd()*173
-        scatter(p.x,p.y,rock?'props':'trees',rock?choose([3,9]):tree,size,rock?size*.31:24,rock?size*.165:15,rnd()<.5)
+        const index=rock?choose([3,9]):tree
+        const special=z===7||z===8||z>0&&rock&&j%2===0
+        scatter(p.x,p.y,special?'biome':rock?'props':'trees',special?(z===8&&!rock?8:z-1):index,size,rock?size*.31:24,rock?size*.165:15,rnd()<.5)
       }else {
         const index=choose([[0,1,2,8],[1,2,2,8],[0,0,1,8],[2,3,8],[0,2,3,8],[1,1,8,9],[3,9,9],[3,3,8],[3,9,3]][z])
-        scatter(p.x,p.y,'props',index,20+rnd()*65,0,0,rnd()<.5)
+        const native=z&&j%5< (z>=6?3:1)
+        scatter(p.x,p.y,native?'biome':'props',native?z-1:index,20+rnd()*65,0,0,rnd()<.5)
       }
     }
   }

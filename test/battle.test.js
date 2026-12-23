@@ -106,7 +106,7 @@ test('corrupt or partial saves are bounded', () => {
     unlocked: 50,
   })
   assert.equal(p.level, 1)
-  assert.equal(p.student, 2)
+  assert.equal(p.student, 5)
   assert.equal(p.xp, xpGoal(1) - 1)
   assert.equal(p.potions, 3)
   assert.equal(p.unlocked, 2)
@@ -145,7 +145,7 @@ for (const mission of Object.keys(missions))
     assert.equal(b.crystals, 1)
     assert.equal(b.context().completed, true)
   })
-for (const student of [0, 1, 2])
+for (const student of [0, 1, 2, 3, 4, 5])
   test(
     'student ' + student + ' clears nine waves, choices, rewards and unlocks across all locations',
     () => {

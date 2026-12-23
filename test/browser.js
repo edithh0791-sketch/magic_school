@@ -62,6 +62,15 @@ try {
     await press('Escape')
   }
   await press('v')
+  await page.waitForSelector('.novel')
+  await shot(page,'story')
+  await press('Space')
+  const firstLetter = await page.innerText('.prose')
+  await page.reload()
+  await page.waitForSelector('.novel')
+  assert.equal(await page.innerText('.prose'),firstLetter)
+  await press('ArrowLeft')
+  await click('[data-act=skip]')
   await page.waitForSelector('[data-act=enroll]')
   await shot(page,'prologue')
   await click('[data-act=enroll]')
@@ -126,6 +135,7 @@ try {
       )
       await shot(page, 'ready' + (wave + 1))
     } else {
+      if(await page.isVisible('.novel'))await click('[data-act=skip]')
       await shot(page, 'victory')
       assert.equal(await page.innerText('#heading'), '실습 완료')
       assert.equal((await profile()).unlocked, 1)

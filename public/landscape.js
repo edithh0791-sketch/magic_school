@@ -6,7 +6,7 @@ import {beastAtlas,sprite,shadow,label} from './sprites.js'
 import {seeded} from './events.js'
 const icons={prof:['campus-sprites',1],alchemy:['campus-sprites',0],student:['campus-sprites',2],
   way:['places',4],guard:['props',6],rift:['props',6],portal:['props',6],school:['props',6],
-  box:['props',7],tower:['props',4],mill:['props',11],sign:['props',5],hall:['places',5]}
+  box:['props',7],tower:['props',4],mill:['props',11],sign:['props',5],hall:['landmarks',8]}
 const rand=seeded(9263)
 const air=Array.from({length:96},()=>[rand(),rand(),rand(),rand()*TAU])
 function fishingSign(c,o,t){
@@ -77,7 +77,7 @@ function drawObject(c,f,o,active,quest,t){
   const pulse=Math.sin(t*3+x*.13)
   const dy=kind==='pet'||kind==='chick'?Math.max(0,pulse)*6:0
   const h=size*(o.npc<3?1+pulse*.015:1)
-  const img=kind==='node'?['campus-sprites',o.npc]:o.type!==undefined?[beastAtlas(o.type),o.type%12]:icons[kind]
+  const img=kind==='resident'?['folk',o.region-1]:kind==='cub'?['folk',5]:kind==='node'?['campus-sprites',o.npc]:o.type!==undefined?[beastAtlas(o.type),o.type%12]:icons[kind]
   shadow(c,x,y,size*.46)
   if(active||quest)oval(c,x,y,Math.min(99,size*.58),19,active?'#74fff65d':'#ffe27f5d',active?'#eaffff':'#fff8ac',3)
   const way=kind==='way',lit=way?f.t.visited[o.region]:kind==='tower'&&f.t.progress[o.region]>o.order
@@ -97,11 +97,15 @@ function drawObject(c,f,o,active,quest,t){
     star(c,x+h*.24,y-h+4,10+pulse*4,'#fdffbe',4,t*.25)
     star(c,x+h*.24,y-h+4,6,'#fff')
   }
-  if(!(active||quest||['prof','alchemy','student','portal','school','hall','guard','rift','way','fish','chick','tower'].includes(kind)))return
+  if(!(active||quest||['prof','resident','cub','alchemy','student','portal','school','hall','guard','rift','way','fish','chick','tower'].includes(kind)))return
   const baseline=y-h-17
   const name=kind==='way'&&!lit?'잠든 전이석':o.name
   label(c,name,x,baseline,19,active?'#9effff':quest?'#ffef81':'#fff9dc','#3e2a32')
   if(quest)questMark(c,x,baseline-46,t)
+  else if(kind==='resident'&&f.t.favors[o.region]!==2){
+    star(c,x,baseline-29,17,'#2d498c')
+    star(c,x,baseline-29,13,'#6ffffa',4,t*.53,.58)
+  }
 }
 function drawProp(c,f,o,t,night){
   const {x,y,art,index,size,flip}=o,h=f.b.hero

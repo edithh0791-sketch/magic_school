@@ -1,5 +1,8 @@
+import {classId,newStudents,skillAt,jobLabel,discipline} from './classes.js'
+import {deviceStep,resolvePulse,classAttack,activate} from './techniques.js'
 import { pick, validEvent, missions, seeded } from './events.js'
 
+import {villagers} from './residents.js'
 import { insideZone } from './patterns.js'
 import { travelData, gearValue } from './progress.js'
 import { campusPoints } from './campus.js'
@@ -99,6 +102,7 @@ export const students = [
   { name: '루미', job: '별빛 마도사', gear: '별의 지팡이', art: 'lumi', skills: spells },
   { name: '카엘', job: '은빛 마검사', gear: '은월검', art: 'kael', skills: swordSkills },
   { name: '세나', job: '바람 궁수', gear: '달빛 활', art: 'sena', skills: archery },
+  ...newStudents.map(s=>({...s,skills:[...s.skills,spells[5],spells[6]]})),
 ]
 export const bestiary = [
   ['새싹 슬라임', 100, 64, 23, 85, 'charge'],
@@ -172,7 +176,7 @@ export function loadProfile(raw = {}) {
     ['wand', 0, 12],
     ['potions', 0, 99],
     ['unlocked', 0, 2],
-    ['student', 0, 2],
+    ['student', 0, 5],
     ['flowers', 0, 999],
     ['mushrooms', 0, 999],
     ['amber', 0, 999],
@@ -190,7 +194,7 @@ export function loadProfile(raw = {}) {
             ['A', 'B'].includes(m.letter) &&
             ['codex', 'local'].includes(m.source) &&
             [0, 1, 2].includes(m.stage) &&
-            [0, 1, 2].includes(m.student) &&
+            [0, 1, 2, 3, 4, 5].includes(m.student) &&
             typeof m.success === 'boolean'
         )
         .slice(0, 18)
@@ -234,7 +238,8 @@ export class Battle {
       dash: 0,
       attack: 0,
       awake: 0,
-      cd: spells.map(() => 0),
+      cd: Array(9).fill(0),
+      fury:0,song:0,
       shot: 0,
     }
     this.pet = null
@@ -264,8 +269,20 @@ export class Battle {
   }
   companion(id) {
     const ev = this.profile.album.find((m) => m.id === id)?.event
+    const t=this.profile.travel
     this.profile.pet = ev ? id : null
-    this.pet = ev ? { event: ev, x: this.hero.x - 80, y: this.hero.y - 8, cd: 2 } : null
+    if(ev||t.favors[t.friend]!==2)t.friend=0
+    const friend=villagers[t.friend]
+    const event=ev||(friend?{element:friend.element}:null)
+    this.pet = event ? { event, wild:friend?.buddy, x: this.hero.x - 80, y: this.hero.y - 8, cd: 2 } : null
+  }
+  befriend(z){
+    const t=this.profile.travel
+    if(!z||t.favors[z]!==2)return false
+    t.friend=t.friend===z?0:z
+    this.companion(null)
+    this.notify('save')
+    return true
   }
   petStep(dt) {
     const p = this.pet
@@ -296,6 +313,10 @@ export class Battle {
   get student() {
     return students[this.profile.student]
   }
+  get decisions(){return this.profile.travel.decisions}
+  get passive(){return discipline(this.profile)?.passive}
+  get title(){return jobLabel(this.profile,this.student.job)}
+  skill(i){return skillAt(this.profile,this.student,i)}
   get rank() {
     return this.profile.travel.skills[this.profile.student]
   }
@@ -303,7 +324,7 @@ export class Battle {
     return gearValue(this.profile.travel.equipped[slot])
   }
   get hpMax() {
-    return [320,385,340][this.profile.student] + 20 * (this.profile.level - 1) + 30 * this.count('heal') + 12*this.gear(0)
+    return [320,385,340,367,331,359][this.profile.student]+(this.passive==='health'?110:0)+(this.decisions[0]===1?55:0) + 20 * (this.profile.level - 1) + 30 * this.count('heal') + 12*this.gear(0)
   }
   campus() {
     this.start(0)
@@ -340,10 +361,13 @@ export class Battle {
   get mpMax() {
     return 150 + 50 * this.count('mana')
   }
+  get critChance(){
+    return 0.14+(this.decisions[1]===2?.07:0)+this.gear(1)/100+(this.passive==='crit'?.12:0)+(this.hero.fury?.45:0)
+  }
   get power() {
     return (
       (1 + 0.065 * (this.profile.level - 1) + 0.09 * this.profile.wand) *
-      (1 + 0.25 * this.count('power') + (this.profile.travel.food>0?.15:0)) *
+      (1 + (this.decisions[2]===2?.08:0) + (this.passive==='power'?.12:0)+0.25 * this.count('power') + (this.profile.travel.food>0?.15:0)) *
       (this.hero.awake > 0 ? 1.6 : 1)
     )
   }
@@ -369,6 +393,7 @@ export class Battle {
             : []
       this.mission = { ...missions[kind], kind, points, progress: 0, done: false }
     }
+    this.devices=[]
     this.projectiles = []
     this.zones = []
     this.flowers = []
@@ -380,6 +405,7 @@ export class Battle {
     Object.assign(h, {
       x: 720,
       y: 505,
+      haste:0,song:0,fury:0,
       move: false,
       dash: 0,
       attack: 0,
@@ -487,6 +513,7 @@ export class Battle {
       lastElement: this.event?.element || 'none',
       completed: !!this.mission?.done,
       spell: this.hero.last,
+      ...(classId(this.profile)?{path:classId(this.profile)}:{}),
       previous: this.buffs.at(-1) || 'none',
     }
   }
@@ -568,7 +595,7 @@ export class Battle {
       return
     }
     if (h.invincible > 0) return
-    const dmg = Math.round(amount * 0.7 ** this.count('guard'))
+    const dmg = Math.round(amount * (this.decisions[1]===1?.92:1) * 0.7 ** this.count('guard'))
     h.hp = Math.max(0, h.hp - dmg)
     this.float(h, '−' + dmg, '#ff807c', true)
     h.invincible = 0.55
@@ -585,15 +612,15 @@ export class Battle {
   hit(e, damage, ice = false) {
     if (e.hp <= 0 || this.state !== 'battle') return
     if (this.field) this.field.provoke(e)
-    const crit = this.rand() < 0.14+this.gear(1)/100
-    const amount = Math.round(damage * this.power * (crit ? 1.6 : 1))
+    const crit = this.rand() < this.critChance
+    const amount = Math.round(damage * this.power * (crit ? (this.passive==='crush'?1.95:1.6) : 1))
     e.hp = Math.max(0, e.hp - amount)
     e.flash = 0.13
     if (!e.boss && !e.charge) {
       e.knock = 0.085
       e.knockDir = angle(this.hero, e)
     }
-    if (ice) e.freeze = e.boss ? 0.35 : 1.65
+    if (ice) e.freeze = (e.boss?.35:1.65)*(this.passive==='frost'?1.6:1)
     this.combo = this.comboTimer > 0 ? this.combo + 1 : 1
     this.comboTimer = 2.3
     this.best = Math.max(this.best, this.combo)
@@ -616,6 +643,8 @@ export class Battle {
     }
   }
   heal(fraction) {
+    if(this.passive==='heal')fraction*=1.35
+    if(this.passive==='restore')this.hero.mp=Math.min(this.mpMax,this.hero.mp+15)
     const h = this.hero,
       prev = h.hp
     h.hp = Math.min(this.hpMax, prev + Math.round(this.hpMax * fraction))
@@ -654,11 +683,12 @@ export class Battle {
   cast(i, move = { x: 0, y: 0 }, quiet = false) {
     if (!['ready', 'battle'].includes(this.state)) return false
     const h = this.hero,
-      s = this.student.skills[i],
+      s = this.skill(i),
       target = this.aim()
-    const sword = h.student === 1, bow = h.student === 2
+    const sword = h.student === 1||h.student===3, bow = h.student === 2
     if (!s||h.cd[i] > 0 || h.dash > 0) return false
-    if(!target&&i<3){
+    const centered=i>=7&&(s.hero||s.mode==='cut')
+    if(((i<3||i>=7)&&!target)||(centered&&!this.enemies.some(e=>e.hp>0&&distance(h,e)<s.r+e.size*.24))){
       if (!quiet&&i) this.notify('hint','조금 더 가까이 다가가세요')
       return false
     }
@@ -688,13 +718,20 @@ export class Battle {
     const rank=this.rank[i]||0
     const mult=1+rank*.09
     h.cd[i] = s.cd * (i === 0 ? (h.awake ? 0.52 : 1) : i === 6 ? 1 : 0.75 ** this.count('swift')) * (i===3?1-rank*.09:1)
+    if(i===0&&this.passive==='rapid')h.cd[0]*=.84
+    if([1,2,7,8].includes(i)&&this.passive==='swift')h.cd[i]*=.88
     h.mp -= s.mp
-    if (i < 6) h.last = i
+    if (i !== 6) h.last = i
+    if(this.field&&target&&(s.mode==='turret'||(h.student===5&&i===1)))this.field.provoke(target)
     if (i <= 2) {
       h.face = target.x < h.x ? -1 : 1
       h.attack = 0.21
     }
-    if(bow&&i<=3){
+    if(i>=7){
+      activate(this,i,s,target)
+    }else if(h.student>=3&&i<=3){
+      classAttack(this,i,target,mult)
+    }else if(bow&&i<=3){
       if(i<2){
         h.shot++
         const targets=[target,...this.enemies.filter(e=>e!==target&&e.hp>0&&distance(target,e)<310)]
@@ -788,6 +825,7 @@ export class Battle {
     } else if (i === 4) {
       h.energy = 0
       h.awake = 8
+      if(h.student===4)h.song=8
       h.invincible = 1.6
       this.shake = 8
       this.burst(h, '#e9bbff', 600, 'level')
@@ -809,7 +847,7 @@ export class Battle {
       this.heal(0.45)
       this.notify('save')
     }
-    this.notify('cast', i)
+    if(i<7)this.notify('cast', i)
     return true
   }
   enemyStep(e, dt) {
@@ -945,9 +983,12 @@ export class Battle {
       }
       return f.life > 0
     })
+    deviceStep(this,dt)
     this.zones = this.zones.filter((z) => {
+      if(z.follow&&z.follow.hp>0){z.x=z.follow.x;z.y=z.follow.y}
       z.life -= dt
       if (z.life > 0) return true
+      if(z.kind==='skill'){resolvePulse(this,z);return false}
       if (z.kind === 'meteor'||z.kind==='thorn') {
         for (const e of this.enemies) if (distance(z, e) < z.r + e.size * 0.2){
           this.hit(e, z.damage)
@@ -978,6 +1019,10 @@ export class Battle {
         advance(b, b.a, b.speed * dt)
         if (distance(b, b.aim) < b.aim.size * 0.32 + 6) {
           this.hit(b.aim, b.damage, b.kind === 'ice')
+          if(b.splash){
+            this.burst(b.aim,'#ff9e43',99,'shock')
+            for(const other of this.enemies)if(other!==b.aim&&distance(other,b.aim)<125)this.hit(other,b.damage*.6)
+          }
           if(b.bounce){
             const next=this.enemies.filter(e=>e!==b.aim&&e.hp>0&&distance(e,b)<305).sort((a,c)=>distance(b,a)-distance(b,c))[0]
             if(next){b.aim=next;b.bounce=false;return true}
@@ -1021,9 +1066,10 @@ export class Battle {
     if (this.state === 'ready') return
     dec(this, dt, 'comboTimer')
     if (!this.comboTimer) this.combo = 0
-    dec(h, dt, 'haste', 'counter', 'invincible', 'attack', 'flash', 'awake')
+    if(h.song)h.hp=Math.min(this.hpMax,h.hp+dt*this.hpMax*.042)
+    dec(h, dt, 'haste','fury','song', 'counter', 'invincible', 'attack', 'flash', 'awake')
     h.cd = h.cd.map((t) => timeDown(t, dt))
-    h.mp = Math.min(this.mpMax, h.mp + dt * (this.event?.element === 'lunar' ? 15 : 7.5))
+    h.mp = Math.min(this.mpMax, h.mp + dt * (this.decisions[2]===1?1.25:1) * (this.passive==='mana'?1.6:1) * (this.event?.element === 'lunar' ? 15 : 7.5))
     const old={x:h.x,y:h.y}
     if (!this.field&&this.destination && distance(h, this.destination) < 8) this.destination = null
     h.move = !!(input.x || input.y || this.destination)
@@ -1041,7 +1087,7 @@ export class Battle {
       h.dash = timeDown(h.dash, dt)
     } else if (h.move) {
       const a = this.destination ? angle(h, this.destination) : Math.atan2(input.y, input.x)
-      const step = dt*(this.field?this.field.speed:246)*(1+this.gear(2)*.02)*(h.haste?1.45:1)
+      const step = dt*(this.field?this.field.speed:246)*(1+this.gear(2)*.02+(this.decisions[0]===2?.08:0))*(h.haste?1.45:1)
       advance(h, a, this.destination ? Math.min(distance(h,this.destination),step) : step)
       h.walk += dt * 15
       if (Math.abs(Math.cos(a)) > 0.01 && !h.attack) h.face = Math.cos(a) > 0 ? 1 : -1

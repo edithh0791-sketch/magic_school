@@ -1,3 +1,4 @@
+import {residentGoal,updateResident} from './residents.js'
 import {guardianMove} from './patterns.js'
 import { buildWorld, regions, gates, regionAt, home, dist, wildlife, bossNames, notes, COLORS } from './atlas.js'
 import { Navigation } from './navigation.js'
@@ -7,7 +8,7 @@ import { flags, gearDrop, fishNames } from './progress.js'
 const point=p=>({x:p.x,y:p.y})
 const full=(t,z)=>t.progress[z]>=regions[z].goal
 const closest=(p,list)=>list.reduce((a,b)=>!a||dist(a,p)>dist(p,b)?b:a,null)
-const names={prof:'대화',way:'전이석',node:'채집',chick:'데려가기',mill:'풍차',student:'교대',alchemy:'연금술',box:'열기',fish:'낚시',sign:'지도',portal:'던전',school:'실습',tower:'작동',guard:'도전',rift:'월식의 틈',hall:'기숙사',pet:'쓰다듬기'}
+const names={resident:'대화',cub:'구조',prof:'대화',way:'전이석',node:'채집',chick:'데려가기',mill:'풍차',student:'교대',alchemy:'연금술',box:'열기',fish:'낚시',sign:'지도',portal:'던전',school:'실습',tower:'작동',guard:'도전',rift:'월식의 틈',hall:'기숙사',pet:'쓰다듬기'}
 export const jobs=[
   {name:'포포의 식물 표본',desc:'들판의 재료를 8번 채집하세요.',goal:8,progress:t=>t.harvests,gold:90,reward:'회복 물약 3개',give:p=>p.potions=Math.min(99,p.potions+3)},
   {name:'물속의 별자리',desc:'서로 다른 지역의 물고기 3종을 낚으세요.',goal:3,progress:t=>flags(t.caught),gold:180,reward:'영웅 장화',give:p=>gearDrop(p,4,2,Math.random,2)},
@@ -180,6 +181,7 @@ export class Expedition {
     this.b.enemies=this.b.enemies.filter(e=>e!==this.guardian)
     this.guardian=null
     this.b.zones=[]
+    this.b.devices=[]
     this.b.flowers=[]
     this.b.projectiles=[]
     this.cool=0
@@ -249,6 +251,7 @@ export class Expedition {
     const t=this.t
     if(o.kind==='box')return !t.boxes.includes(o.id)
     if(o.kind==='node')return !(t.gathered[o.id]>t.time)
+    if(o.kind==='cub')return t.favors[6]===1&&!(t.cubs&1<<o.order)
     if(o.kind==='chick')return !t.escort&&!t.progress[1]
     if(o.kind==='guard')return !this.guardian&&t.visited[o.region]&&full(t,o.region)
     return o.kind!=='rift'||!this.guardian
@@ -307,7 +310,7 @@ export class Expedition {
     this.cancel()
     Object.assign(b.hero,this.nav.nearest({x:p.x,y:p.y+(z?86:0)}),{move:false,dash:0,invincible:2})
     b.companion(b.profile.pet)
-    b.fx=[];b.projectiles=[];b.zones=[];b.target=null
+    b.fx=[];b.devices=[];b.projectiles=[];b.zones=[];b.target=null
     this.activeMobs()
     b.burst(b.hero,COLORS[z],156,'level')
     if(z&&!t.seals[z])t.tracking=z
@@ -318,6 +321,8 @@ export class Expedition {
     const {b,t,byId:o}=this
     const entry=(title,detail,target)=>({title,detail,target})
     if(this.guardian)return entry(this.guardian.name,'공격과 회피로 수호자 진정시키기',this.guardian)
+    const side=residentGoal(this)
+    if(side)return side
     if(!t.enrolled)return entry(regions[0].title,'오르 교수와 대화하기',o.prof)
     if(t.finale===1)return entry('다시 울리는 종','오르 교수에게 마지막 악보 전하기',o.prof)
     if(t.finale===2)return entry('별을 잇는 졸업생','교내 의뢰와 수집 도전하기',o.hall)
@@ -378,6 +383,7 @@ export class Expedition {
     if(dist(h,o)>this.reach(o))return this.go(o,true)
     this.cancel()
     h.move=false
+    if(o.kind!=='fish'&&updateResident(this,o.id))return true
     switch(o.kind){
       case 'prof':
         if(t.finale===1){
@@ -456,6 +462,7 @@ export class Expedition {
       return false
     }
     const z=this.current.region
+    updateResident(this,'fish'+z)
     this.t.caught[z]++
     this.t.fish++
     this.fishing.status='caught'

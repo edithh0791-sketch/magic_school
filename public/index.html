@@ -48,7 +48,14 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="#ffedbb" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3h2l.7 2.1 2 .9 2.1-1 1.8 1.8-1 2.1.9 2L22 11v2l-2.5.8-.9 2 1 2.1-1.8 1.8-2.1-1-2 .9L13 22h-2l-.8-2.4-2-.9-2.1 1-1.8-1.8 1-2.1-.9-2L2 13v-2l2.4-.8.9-2-1-2.1L6.1 4.3l2.1 1 2-.8Z"/><circle cx="12" cy="12" r="3"/></svg><span>설정</span>
         </button>
       </nav>
-      <button id="quest" data-open="quest"><i class="item i5"></i><div><strong id="questTitle"></strong><div id="goal"></div><small id="mission" hidden></small></div></button>
+      <aside id="quest">
+        <button id="objective" data-open="quest"><i class="item i5"></i><div><strong id="questTitle"></strong><div id="goal"></div><small id="mission" hidden></small></div></button>
+        <div id="quick" hidden>
+          <button data-open="student" aria-label="학생 교대 (U)">학생 교대 <kbd>U</kbd></button>
+          <button data-open="career" aria-label="전직과 수련 (P)">전직 <kbd>P</kbd></button>
+          <button data-open="library" aria-label="별의 서고 (L)">서고 <kbd>L</kbd></button>
+        </div>
+      </aside>
       <button id="minimap" data-open="map" aria-label="세계 지도 (M)" hidden><canvas width="250" height="250"></canvas><b>N</b><span>세계 지도　M</span></button>
       <button id="use" hidden></button>
       <div id="bossHP" hidden><b></b><span></span></div>

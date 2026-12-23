@@ -3,7 +3,9 @@ export const art = {}
 export async function preload() {
   await Promise.all(
     [
-      'wild','wild2','props','places','trees','terrain','boss','sena','ranger','sena-awake','graduation',
+      'classphoto','noa-awake','isol-awake','theo-awake',
+      'noa','isol','theo','knives','bard','cannon',
+      'biome','landmarks','folk','wild','wild2','props','places','trees','terrain','boss','sena','ranger','sena-awake',
       'lumi',
       'kael',
       'lumi-awake',
@@ -211,8 +213,8 @@ export function scene(canvas, stage, ev, student) {
   c.restore()
   c.drawImage(familiar(ev), w * 0.62 - h * 0.53, h * -0.02, h * 1.06, h * 1.06)
   c.drawImage(
-    [art.lumi,art.kael,art.sena][student],
-    ...[[783,618,378,633],[728,620,439,633],[795,630,333,617]][student],
+    [art.lumi,art.kael,art.sena,art.noa,art.isol,art.theo][student],
+    ...[[783,618,378,633],[728,620,439,633],[795,630,333,617],[732,590,443,616],[800,619,289,623],[671,628,481,616]][student],
     w * 0.14,
     h * 0.23,
     h * 0.6,

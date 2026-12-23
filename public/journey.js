@@ -2,12 +2,14 @@ import {button as btn,row,icon,money} from './ui.js'
 import {materials,materialNames,regions,zoneOrder,dist,notes,wildlife,bossNames,clockText,W,H} from './atlas.js'
 import {flags,rarities,categories,gearName,gearDesc,gearPrice,fishNames} from './progress.js'
 import {locations,tactics} from './events.js'
+import {activity,talk,friends,thankYou} from './resident-panel.js'
+import {villagers} from './residents.js'
 import {patterns} from './patterns.js'
 import {jobs} from './expedition.js'
 import {art} from './art.js'
 
 export const worldTitles={
-  prologue:'소리가 사라진 아침',faculty:'오르 교수의 연구실',journey:'별의 악보',chapter:'전이석의 기억',
+  activity:'마을 이야기',resident:'마을 주민',friendship:'새로운 친구',prologue:'소리가 사라진 아침',faculty:'오르 교수의 연구실',journey:'별의 악보',chapter:'전이석의 기억',
   map:'아스텔 전도',challenge:'지역 수호자',seal:'되찾은 음표',rift:'월식의 틈',finale:'월식의 노래',
   graduation:'아스텔 졸업식',equipment:'장비 보관함',guide:'마물과 물고기',hall:'별빛 기숙사',jobs:'교내 의뢰',
   fishing:'낚시터',portal:'실습 던전',rest:'기숙사',rescue:'학원으로 귀환',return:'필드로 돌아가기',
@@ -32,7 +34,7 @@ function map(f){
   const current=f.objective(z)
   const nearest=materials.map(material=>f.map.objects.filter(o=>o.region===z&&o.material===material&&f.available(o)).sort((a,b1)=>dist(b.hero,a)-dist(b.hero,b1))[0])
   const sites=f.map.objects.filter(o=>o.region===z&&
-    ['prof','student','alchemy','hall','school','portal','guard','fish','rift','mill'].includes(o.kind)&&f.available(o))
+    ['resident','prof','student','alchemy','hall','school','portal','guard','fish','rift','mill'].includes(o.kind)&&f.available(o))
   return `<div class="maplayout"><div>
     <div class="chart"><canvas id="chart" width="900" height="675" aria-label="지도에서 목적지를 선택하세요"></canvas>
     ${zoneOrder.map(i=>`<button class="pin ${i===z?'chosen':''} ${t.visited[i]?'lit':''}" data-act="pin-${i}" style="left:${regions[i].x/W*100}%;top:${regions[i].y/H*100}%">${t.seals[i]?'♪ ':t.visited[i]?'◆ ':''}${regions[i].name}</button>`).join('')}
@@ -57,6 +59,9 @@ function gear(item){
 export function worldPanel(kind,b){
   const f=b.field,p=b.profile,t=p.travel,o=f?.current,z=o?.region,r=regions[z]
   switch(kind){
+    case 'resident':return talk(f)
+    case 'activity':return activity(f)
+    case 'friendship':return thankYou(f)
     case 'equipment':
       return `${money(p.gold,p.crystals)}
         <h3>착용 중</h3>
@@ -66,7 +71,7 @@ export function worldPanel(kind,b){
         ${t.bag.map((item,i)=>`<div class="line">${gear(item)}${btn('장착','equip-'+i,true)}${btn(gearPrice(item)+' G 판매','sell-'+i)}</div>`).join('')}
         ${btn('가방으로','bag')}`
     case 'guide':
-      return `${row('야생 마물',flags(t.book)+' / 24')}
+      return `<h3>마을의 친구들 · ${t.favors.filter(n=>n===2).length} / 8</h3><small>지역마다 전이석 동쪽에서 주민과 대화해 부탁을 들어주세요.</small>${friends(t)}${row('야생 마물',flags(t.book)+' / 24')}
         <div class="compendium">${wildlife.map(([name,tactic,size,line],i)=>{
           const region=regions.find((o,j)=>j&&(o.beasts.includes(i)||o.boss===i))
           const n=t.book[i]
@@ -103,11 +108,13 @@ export function worldPanel(kind,b){
       return `<div class="line">${icon(5)}<div><small>${q.target?distances(b,q.target)+'　·　':''}다음 목표</small><h3>${q.title}</h3><p>${q.detail}</p></div></div>
       ${btn(f.guardian?'전투 계속하기':f.arrival?'길 안내 중지':'길 찾기',f.guardian?'close':f.arrival?'stop':'navigate',true,!q.target&&!f.arrival)}
       ${zone&&t.visited[zone]&&!t.seals[zone]?`<p>${regions[zone].story}</p>`:''}
+      ${t.side?btn('본편으로 안내 전환','mainquest'):''}
       ${row('흩어진 악보',flags(t.seals)+' / 8')}
       ${score(t)}
       <p>지역 수호자에게 음표 여덟 개를 받고 실습 던전 세 곳을 통과하면 잿불 분화구의 월식의 틈이 열려요.</p>
       ${row('실습 던전',flags(t.exams)+' / 3')}
-      ${inline(btn('세계 지도','map'),btn('실습 던전','school'),btn('교내 의뢰','jobs'))}`
+      ${inline(btn('세계 지도','map'),btn('실습 던전','school'),btn('교내 의뢰','jobs'))}
+      ${btn('지난 이야기 · 별의 서고','library')}`
     }
     case 'chapter':
       return `${dialog(beast(r.boss),r.title,r.story)}
@@ -142,7 +149,7 @@ export function worldPanel(kind,b){
       <p>여덟 조각의 악보가 한 장으로 이어집니다. 산과 들에서 바람 소리와 작은 웃음소리가 쏟아져요.</p>
       ${t.finale===1?btn('교수님께 돌아가기','homeend',true):btn('모험 계속하기','close',true)}`
     case 'graduation':
-      return `${photo('graduation')}<div class="center"><h3>${b.student.name}, 아스텔 마법학교 졸업을 축하해요!</h3>
+      return `${photo('classphoto')}<div class="center"><h3>${b.student.name}, 아스텔 마법학교 졸업을 축하해요!</h3>
       <p>달걀콩의 서툰 울음, 풍차가 바람을 가르는 소리, 부두 끝에 찰싹거리는 물결. 잊고 있던 소리가 다시 모여 학교의 아침 종이 됩니다.</p></div>
       ${score(t)}<small>졸업 후에도 모험과 의뢰, 수호자 재도전, 마물 도감 수집을 계속할 수 있어요.</small>
       ${btn('다시, 나만의 모험으로','close',true)}`
@@ -161,6 +168,8 @@ export function worldPanel(kind,b){
           return `<div class="line"><div><h3>${job.name}</h3><p>${job.desc}</p><small>${n} / ${job.goal}　·　${job.gold} 골드, ${job.reward}</small></div>
           ${btn(!status?'수락':status===2?'완료':n===job.goal?'보상 받기':'진행 중','job-'+i,true,status===2||status===1&&n<job.goal)}</div>`
         }).join('')}
+        <h3>마을 이야기</h3>
+        ${villagers.map((v,z)=>v?`<div class="line"><div><strong>${v.title}</strong><small>${regions[z].name} · ${v.name}</small></div>${btn(t.favors[z]===2?'완료':t.favors[z]?'계속':'찾아가기','residentgo-'+z,false,t.favors[z]===2)}</div>`:'').join('')}
         ${btn('모험 기록','record')}`
     case 'fishing':{
       const {center,status}=f.fishing

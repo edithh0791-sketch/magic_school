@@ -70,7 +70,7 @@ export function mapBackground(f){
     const x=p.x*scale,y=p.y*scale
     if(i===0) sprite(c,'places',0,x,y+11,103)
     else{
-      sprite(c,'places',4,x,y+10,66)
+      sprite(c,'landmarks',i-1,x,y+10,77)
       sprite(c,'wild'+(p.boss>=12?'2':''),p.boss%12,x+72,y-36,51)
     }
   }
@@ -122,7 +122,7 @@ export function miniMap(canvas,f){
   for(const o of f.map.objects){
     if(Math.abs(o.x-h.x)>1360||Math.abs(o.y-h.y)>1360||!f.available(o))continue
     const color=({way:'#1ddfff',box:'#ffc952',fish:'#0ca1ff',portal:'#b171ed',school:'#b171ed',tower:'#ffe870',
-      prof:'#fff',student:'#fff',alchemy:'#fff',node:'#48ec95',guard:'#ee5074',chick:'#ffd556',rift:'#df88fa'})[o.kind]
+      resident:'#00efe9',cub:'#ddfff6',prof:'#fff',student:'#fff',alchemy:'#fff',node:'#48ec95',guard:'#ee5074',chick:'#ffd556',rift:'#df88fa'})[o.kind]
     if(!color)continue
     mark(c,o.x,o.y,o.kind==='node'?35:55,color)
   }
