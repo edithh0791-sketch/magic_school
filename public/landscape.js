@@ -80,7 +80,7 @@ function drawObject(c,f,o,active,quest,t){
   const dy=kind==='pet'||kind==='chick'?Math.max(0,pulse)*6:0
   const h=size*(o.npc<3?1+pulse*.015:1)
   const oceanImage=kind==='ward'?seaSprite(o.creature):kind==='task'?(o.region===7?['tide-actors',2]:o.region===5&&o.order===0?seaSprite(14):o.region===8?['tide-actors',4]:o.region===1?['props',4]:['tide-garden',o.region-1]):kind==='way'&&f.ocean?['tide-actors',2]:null
-  const img=oceanImage|| (kind==='memory'?['rivals',o.student]:kind==='resident'?['folk',o.region-1]:kind==='cub'?['folk',5]:kind==='node'?['campus-sprites',o.npc]:o.type!==undefined?[beastAtlas(o.type),o.type%12]:icons[kind])
+  const img=kind==='courier'&&!o.star?['couriers',o.guest]:oceanImage|| (kind==='memory'?['rivals',o.student]:kind==='resident'?['folk',o.region-1]:kind==='cub'?['folk',5]:kind==='node'?['campus-sprites',o.npc]:o.type!==undefined?[beastAtlas(o.type),o.type%12]:icons[kind])
   shadow(c,x,y,size*.46)
   if(active||quest)oval(c,x,y,Math.min(99,size*.58),19,active?'#74fff65d':'#ffe27f5d',active?'#eaffff':'#fff8ac',3)
   const way=kind==='way',lit=way?(f.ocean?f.sea.visited:f.t.visited)[o.region]:kind==='tower'&&f.t.progress[o.region]>o.order
@@ -90,7 +90,12 @@ function drawObject(c,f,o,active,quest,t){
     seal(c,0,0,h*.68,t*.42,lit?'#9affff':'#ffe2aa')
     c.restore()
   }
-  if(kind==='fish')fishingSign(c,o,t)
+  if(o.star){
+    glow(c,x,y-52,73,'#ffe77aac')
+    star(c,x,y-52+6*pulse,43,'#db7b25',5,t*.9)
+    star(c,x,y-52+6*pulse,38,'#ffdd63',5,t*.9)
+    star(c,x,y-52+6*pulse,24,'#fffde9',5,t*.9)
+  }else if(kind==='fish')fishingSign(c,o,t)
   else if(img)sprite(c,...img,x,y-dy,h)
   if(lit){
     glow(c,x,y-h*.64,79,way?'#8affff96':'#ffe785d3')
@@ -100,11 +105,14 @@ function drawObject(c,f,o,active,quest,t){
     star(c,x+h*.24,y-h+4,10+pulse*4,'#fdffbe',4,t*.25)
     star(c,x+h*.24,y-h+4,6,'#fff')
   }
-  if(!(active||quest||['ferry','lien','captain','port','chronometer','orb','task','ward','prof','resident','memory','cub','alchemy','student','portal','school','hall','guard','rift','way','fish','chick','tower'].includes(kind)))return
+  if(!(active||quest||['courier','ferry','lien','captain','port','chronometer','orb','task','ward','prof','resident','memory','cub','alchemy','student','portal','school','hall','guard','rift','way','fish','chick','tower'].includes(kind)))return
   const baseline=y-h-17
   const name=kind==='way'&&!lit?f.ocean?'잠든 역':'잠든 전이석':o.name
   label(c,name,x,baseline,19,active?'#9effff':quest?'#ffef81':'#fff9dc','#3e2a32')
   if(quest)questMark(c,x,baseline-46,t)
+  else if(kind==='courier'){
+    label(c,'✉',x,baseline-29+pulse*4,31,'#fff8c5','#98405b')
+  }
   else if(kind==='resident'&&f.t.favors[o.region]!==2){
     star(c,x,baseline-29,17,'#2d498c')
     star(c,x,baseline-29,13,'#6ffffa',4,t*.53,.58)
@@ -160,7 +168,7 @@ export class Landscape{
     this.quest=f.objective().target
     this.near=f.near
     const props=f.map.decor.filter(visible)
-    const objects=f.map.objects.filter(o=>visible(o)&&f.available(o))
+    const objects=f.sites.filter(o=>visible(o)&&f.available(o))
     const actors=[...props,...objects,...b.enemies.filter(visible),hero]
     if(f.follower)actors.push(f.follower)
     return actors.sort((a,b)=>a.y-b.y)

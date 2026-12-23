@@ -1,3 +1,4 @@
+import {PostOffice} from './couriers.js'
 import {prepareEnemy,barrierActive} from './combat-rules.js'
 import {memoryTarget,trialInfo,winMemory} from './heirlooms.js'
 import {residentGoal,updateResident} from './residents.js'
@@ -10,7 +11,7 @@ import { flags, gearDrop, fishNames } from './progress.js'
 const point=p=>({x:p.x,y:p.y})
 const full=(t,z)=>t.progress[z]>=regions[z].goal
 const closest=(p,list)=>list.reduce((a,b)=>!a||dist(a,p)>dist(p,b)?b:a,null)
-const names={ferry:'승선',memory:'기억',resident:'대화',cub:'구조',prof:'대화',way:'전이석',node:'채집',chick:'데려가기',mill:'풍차',student:'교대',alchemy:'연금술',box:'열기',fish:'낚시',sign:'지도',portal:'던전',school:'실습',tower:'작동',guard:'도전',rift:'월식의 틈',hall:'기숙사',pet:'쓰다듬기'}
+const names={courier:'우편',ferry:'승선',memory:'기억',resident:'대화',cub:'구조',prof:'대화',way:'전이석',node:'채집',chick:'데려가기',mill:'풍차',student:'교대',alchemy:'연금술',box:'열기',fish:'낚시',sign:'지도',portal:'던전',school:'실습',tower:'작동',guard:'도전',rift:'월식의 틈',hall:'기숙사',pet:'쓰다듬기'}
 export const jobs=[
   {name:'포포의 식물 표본',desc:'들판의 재료를 8번 채집하세요.',goal:8,progress:t=>t.harvests,gold:90,reward:'회복 물약 3개',give:p=>p.potions=Math.min(99,p.potions+3)},
   {name:'물속의 별자리',desc:'서로 다른 지역의 물고기 3종을 낚으세요.',goal:3,progress:t=>flags(t.caught),gold:180,reward:'영웅 장화',give:p=>gearDrop(p,4,2,Math.random,2)},
@@ -25,6 +26,7 @@ export class Expedition {
     this.nav=new Navigation(world)
     this.t=b.profile.travel
     this.byId=world.byId
+    this.mail=new PostOffice(this)
     this.all=[]
     this.reset()
   }
@@ -46,6 +48,7 @@ export class Expedition {
     this.current=null
     this.lastSeal=0
   }
+  get sites(){return this.mail.all}
   get areas(){return regions}
   get z(){return regionAt(this.b.hero)}
   get date(){return (510+this.t.time*2+this.t.offset)%1440}
@@ -70,6 +73,8 @@ export class Expedition {
     this.pendingPanel=null
     this.lastRegion=this.z
     this.follower=null
+    if(revive)this.mail.reset()
+    this.mail.refresh()
     this.activeMobs()
     b.companion(b.profile.pet)
     this.checkpoint()
@@ -213,6 +218,7 @@ export class Expedition {
     this.say(e.name+' · 전투 시작!')
   }
   defeated(e){
+    if(e.courier!==undefined)return this.mail.victory(e)
     const {b,t}=this,p=b.profile,z=e.region
     if(!e.final&&e.rival===undefined){
       if(!t.book[e.wild])this.say('도감 등록 · '+wildlife[e.wild][0])
@@ -252,13 +258,14 @@ export class Expedition {
   }
   get near(){
     const h=this.b.hero
-    return closest(h,this.map.objects.filter(o=>Math.abs(o.x-h.x)<155&&dist(h,o)<this.reach(o)&&this.available(o)))
+    return closest(h,this.sites.filter(o=>Math.abs(o.x-h.x)<155&&dist(h,o)<this.reach(o)&&this.available(o)))
   }
   action(o){return o?names[o.kind]:''}
   reach(o){return o.size>175?141:108}
   available(o){
     const t=this.t
     if(this.guardian)return false
+    if(o.kind==='courier')return this.mail.hosts.includes(o)
     if(o.kind==='ferry')return t.finale===2
     if(o.kind==='memory')return !this.guardian&&this.b.profile.student===o.student&&!!t.memories[o.student]
     if(o.kind==='box')return !t.boxes.includes(o.id)
@@ -269,7 +276,7 @@ export class Expedition {
     return o.kind!=='rift'||!this.guardian
   }
   objectAt(p){
-    return this.map.objects.filter(o=>Math.abs(o.x-p.x)<Math.min(161,o.size*.55)&&
+    return this.sites.filter(o=>Math.abs(o.x-p.x)<Math.min(161,o.size*.55)&&
       p.y>=o.y-o.size-43&&p.y<o.y+28&&this.available(o)).sort((a,b)=>b.y-a.y)[0]
   }
   go(o,interact=false){
@@ -316,6 +323,8 @@ export class Expedition {
   warp(z){
     if(!this.active||this.fighting||!this.t.visited[z])return false
     const {b,t}=this
+    this.mail.reset()
+    this.mail.refresh()
     if(t.timer){t.timer=t.progress[6]=0}
     if(t.escort){t.escort=false;this.say('달걀콩은 초원으로 돌아갔어요.')}
     const p=z?regions[z]:home
@@ -333,6 +342,8 @@ export class Expedition {
     const {b,t,byId:o}=this
     const entry=(title,detail,target)=>({title,detail,target})
     if(this.guardian)return entry(this.guardian.name,this.guardian.rival!==undefined?trialInfo(this.guardian):'공격과 회피로 수호자 진정시키기',this.guardian)
+    const postal=this.mail.objective()
+    if(postal)return postal
     const side=residentGoal(this)
     if(side)return side
     const studentQuest=memoryTarget(this)
@@ -372,6 +383,7 @@ export class Expedition {
     const {t,b}=this
     if(t.enrolled)return
     t.enrolled=true
+    this.mail.refresh()
     b.reward(50,1,10)
     b.profile.potions=Math.min(b.profile.potions+2,99)
     this.say('첫 실습 준비금 · 50 골드, 강화 결정과 물약 2개')
@@ -397,6 +409,7 @@ export class Expedition {
     if(dist(h,o)>this.reach(o))return this.go(o,true)
     this.cancel()
     h.move=false
+    if(o.kind==='courier')return this.mail.interact(o)
     if(o.kind!=='fish'&&updateResident(this,o.id))return true
     switch(o.kind){
       case 'memory':
@@ -516,6 +529,7 @@ export class Expedition {
   before(dt){
     const {b,t}=this
     t.time+=dt
+    this.mail.before(dt)
     this.truce=Math.max(0,this.truce-dt)
     this.cool=Math.max(0,this.cool-dt)
     this.followCooldown-=dt

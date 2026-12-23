@@ -66,6 +66,8 @@ function journal(f){
   return `<div class="record"><small>제2권　·　누벨${q.target?'　'+Math.round(dist(f.b.hero,q.target)/10)+' m':''}</small><h3>${q.title}</h3><p>${q.detail}</p></div>
     ${btn(f.guardian||f.siege?'전투 계속하기':f.arrival?'길 안내 중지':'길 찾기',f.guardian||f.siege?'close':f.arrival?'stop':'navigate',true)}
     ${z&&!f.guardian?'<p>'+instructions[z]+'</p>':''}
+    ${s.joined?btn('고민 우편함　·　돌발 의뢰와 동행','postal'):''}
+    ${s.joined&&s.active&&f.t.mail.track?btn('본편으로 안내 전환','mainquest'):''}
     ${row('오늘의 기록',flags(s.stamps)+' / 8')}
     ${today(f)}
     <small>여덟 역에서 잃어버린 시각을 돌려받고 학당 남쪽의 시각의 문을 여세요.</small>

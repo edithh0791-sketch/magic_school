@@ -1,3 +1,4 @@
+import {postalTitles,postalPanel} from './postal-panel.js'
 import {modePanel,modeButton,medalPanel} from './trial-panel.js'
 import {wardrobe,shopTitles} from './wardrobe.js'
 import {library} from './reader.js'
@@ -24,7 +25,7 @@ const choices = (entry) => {
     ${['A', 'B'].map((l) => `<button class="choice" data-act="choose-${l}"><strong>${text(e['option' + l])}</strong><small>${gifts[e['gift' + l]]}</small></button>`).join('')}`
 }
 export const titles = {
-  ...shopTitles,
+  ...shopTitles,...postalTitles,
   mode:'난이도와 전투 규칙',medals:'시련 훈장',
   ...worldTitles,
   student: '학생 교대',
@@ -46,6 +47,7 @@ export const titles = {
   confirm: '실습 변경',
 }
 export function panelHTML(kind, b, prefs, director, logs, toStage, {shelf, trade}={}) {
+  if(postalTitles[kind]&&b.field)return postalPanel(kind,b.field)
   if(shopTitles[kind])return wardrobe(kind,b,trade)
   const world=worldPanel(kind,b)
   if(world!==undefined)return world
@@ -75,6 +77,7 @@ export function panelHTML(kind, b, prefs, director, logs, toStage, {shelf, trade
       return `
       <p>${b.field?'퀘스트를 누르면 다음 목표까지 길을 안내해요. NPC나 채집물을 직접 눌러도 좋아요.':'세 차례의 마물 습격을 막으세요. 이동하거나 공격하면 전투가 시작돼요.'}</p>
       ${b.field?row('상호작용 · 목표까지 자동 이동','G · V'):''}
+      ${b.field?row('고민 우편함 · 마물 우편단','N'):''}
       ${row('이동', 'W A S D · 방향키 · 우클릭')}
       ${row('기본 공격 · 길게 눌러 연사', 'Z · 마우스 왼쪽')}
       ${row('주력 기술 · 범위 기술 · 방어', 'Q · E · R')}

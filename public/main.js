@@ -194,6 +194,7 @@ function enterWorld(home=false) {
   close()
 }
 function visit(kind) {
+  if(kind==='postal'&&!b.field){banner('필드에서 우편함을 열 수 있어요.');return}
   if(kind==='student'&&!b.field){banner('필드에서 학생을 교대할 수 있어요.');return}
   if(kind==='map'&&!b.field)kind='school'
   if(kind==='library')reader.shelf=shelve(profile.travel.chapters.at(-1))
@@ -209,6 +210,8 @@ $('use').onclick=()=>b.field?.interact()
 let lastMini=-1
 function fieldHud(f){
   const q=f.objective(),t=f.t
+  const countdown=f.mail.elapsed||f.seconds||t.timer
+  setText($('postbox').querySelector('span'),f.mail.local?'맡은 편지':'고민 우편함')
   setText($('place'),f.areas[f.z].name)
   setText($('minimap').querySelector('span'),f.ocean?'해저 지도　M':'세계 지도　M')
   setText($('clock'),(f.date>=1080||f.date<360?'☾ ':'☀ ')+clockText(f.date))
@@ -216,7 +219,7 @@ function fieldHud(f){
   goal.dataset.key='field'
   setText(goal,q.detail)
   $('mission').hidden=false
-  setText($('mission'),(f.seconds||t.timer)?'남은 시간 '+Math.ceil(f.seconds||t.timer)+'초':f.arrival?'✦ 이동 중　·　클릭해서 중지':f.guardian?'빨간 공격 범위를 피하세요':'✦ 길 찾기　›')
+  setText($('mission'),countdown?'남은 시간 '+Math.ceil(countdown)+'초':f.arrival?'✦ 이동 중　·　클릭해서 중지':f.guardian?'빨간 공격 범위를 피하세요':'✦ 길 찾기　›')
   const use=$('use'),near=f.near
   use.hidden=!near
   if(near)setText(use,f.action(near)+'　[G]')
@@ -295,6 +298,7 @@ function hud() {
   if(!b.field)$('use').hidden=true
   updateBoss()
   $('quick').hidden=!b.field||b.field.fighting
+  $('postbox').hidden=!b.field||b.field.fighting||!b.field.mail.enabled
   $('game').classList.toggle('awakened', h.awake > 0)
   const rank=classId(profile),code=profile.student+'-'+rank
   const canPromote=!rank?profile.level>=5:rank<3&&profile.level>=12&&profile.travel.training[profile.student]>=practiceNeeded
@@ -569,7 +573,7 @@ const shortcuts = {
   KeyK: 'book',
   KeyJ: 'log',
   KeyH: 'help',
-  KeyL:'library',KeyM:'map',KeyT:'school',KeyB:'guide',KeyP:'career',
+  KeyN:'postal',KeyL:'library',KeyM:'map',KeyT:'school',KeyB:'guide',KeyP:'career',
 }
 const casts = ['KeyZ', 'KeyQ', 'KeyE', 'KeyR', 'KeyF', 'Space', 'Digit1','KeyC','KeyX']
 window.addEventListener('keydown', (e) => {
@@ -847,6 +851,30 @@ function worldAction(verb,key){
     $('panel').querySelector('.content').scrollTop=y
   }
   switch(verb){
+    case 'preview':
+      f.mail.selected=i
+      open('postcard')
+      break
+    case 'followpost':
+      close()
+      if(!f.mail.begin(i))banner('다른 우편을 먼저 마치세요')
+      break
+    case 'pressstamp':
+      if(!f.mail.play(i))open('stamps')
+      break
+    case 'droporder':
+      f.mail.cancel()
+      open('postal')
+      break
+    case 'deliver':
+      f.mail.handOver(i)
+      break
+    case 'mailpet':
+      if(!f.fighting&&f.mail.befriend(i)){
+        close()
+        banner(b.pet?'마물 우편단 친구와 함께 출발해요!':'배달부를 우편단으로 돌려보냈어요.')
+      }
+      break
     case 'dive':case 'surface':sail(verb==='dive');break
     case 'join':f.sea.joined=true;save();open('journey');break
     case 'study':
@@ -921,10 +949,11 @@ function worldAction(verb,key){
         open('story')
       }
       break
-    case 'memo':trackMemory(f);break
+    case 'memo':t.mail.track=false;trackMemory(f);break
     case 'duel':close();if(!rivalBattle(f))banner('기억의 주인에게 다가가세요');break
-    case 'mainquest':t.followMemory=false;t.side=0;save();open('journey');break
+    case 'mainquest':t.mail.track=false;t.followMemory=false;t.side=0;f.cancel();save();open('journey');break
     case 'residentgo':
+      t.mail.track=false
       t.followMemory=false
       close()
       if(t.favors[i]===1&&solveAsWalk(i)){t.side=i;f.navigate()}
@@ -938,6 +967,7 @@ function worldAction(verb,key){
     case 'favor':
       if(finish(f,i)){sound.play('level');open('friendship');break}
       if(accept(f,i)){
+        t.mail.track=false
         t.followMemory=false
         if(solveAsWalk(i)){close();f.navigate()}
         else open('activity')
@@ -1020,7 +1050,7 @@ function worldAction(verb,key){
     case 'walkpin':close();f.go(f.pin);break
     case 'walk':close();f.go(f.byId[key],true);break
     case 'warp':close();if(!f.warp(i))banner('전투가 끝난 뒤 전이할 수 있어요');break
-    case 'track':t.followMemory=false;t.side=0;if(f.ocean)f.sea.tracking=i;else t.tracking=i;save();open('journey');break
+    case 'track':t.mail.track=false;t.followMemory=false;t.side=0;if(f.ocean)f.sea.tracking=i;else t.tracking=i;save();open('journey');break
     case 'fight':close();if(!f.challenge(i))banner('수호자에게 다가가서 도전하세요');break
     case 'enroll':f.enroll();open('journey');break
     case 'navigate':close();f.navigate();break

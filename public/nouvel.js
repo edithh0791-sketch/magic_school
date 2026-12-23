@@ -5,7 +5,7 @@ import {flags,gearDrop} from './progress.js'
 import {oceanGame,moveGame} from './tidal-games.js'
 import {tidePattern} from './tide-patterns.js'
 
-const commands={lien:'리엔과 대화',port:'승선',captain:'항해 수첩',chronometer:'시각의 문',orb:'공방',ward:'대면',task:'조사',shell:'열기',way:'승강장'}
+const commands={courier:'우편',lien:'리엔과 대화',port:'승선',captain:'항해 수첩',chronometer:'시각의 문',orb:'공방',ward:'대면',task:'조사',shell:'열기',way:'승강장'}
 const taskKey=(z,i)=>'task'+z+'-'+i
 export function swapRealm(f,undersea,map){
   const {b,t}=f
@@ -81,6 +81,7 @@ export class Nouvel extends Expedition{
   available(o){
     const s=this.sea,z=o.region
     if(this.guardian||this.siege)return false
+    if(o.kind==='courier')return this.mail.hosts.includes(o)
     if(o.kind==='shell')return !s.boxes[o.index]
     if(o.kind==='task')return s.joined&&s.visited[z]&&s.steps[z]===o.order
     if(o.kind==='ward')return s.visited[z]&&this.complete(z)
@@ -101,6 +102,8 @@ export class Nouvel extends Expedition{
       const living=enemies.filter(e=>e.hp>0)
       return q(center.region===2?'수련 지키기':'선로 확보','침입한 마물 '+living.length+'마리 처치',living[0]||center)
     }
+    const postal=this.mail.objective()
+    if(postal)return postal
     if(!s.joined)return q('처음 만나는 내일','왕립학당 앞 리엔과 대화하기',o.lien)
     if(s.fin===1)return q('한 장 남은 달력','리엔에게 돌아가기',o.lien)
     if(s.fin===2)return q('나의 하늘바다','진주 공방에서 새 항해 준비하기',o.orb)
@@ -115,6 +118,8 @@ export class Nouvel extends Expedition{
   warp(z){
     if(!this.active||this.fighting||!this.sea.visited[z])return false
     this.abortRelay()
+    this.mail.reset()
+    this.mail.refresh()
     const {b}=this,p=z?districts[z]:home
     this.cancel()
     Object.assign(b.hero,this.nav.nearest({x:p.x,y:p.y+(z?95:0)}),{invincible:2,move:false,dash:0})
@@ -141,6 +146,7 @@ export class Nouvel extends Expedition{
     if(dist(o,b.hero)>this.reach(o))return this.go(o,true)
     this.cancel()
     b.hero.move=false
+    if(o.kind==='courier')return this.mail.interact(o)
     switch(o.kind){
       case 'lien':
         if(s.fin===1){
@@ -313,6 +319,7 @@ export class Nouvel extends Expedition{
     return true
   }
   defeated(e){
+    if(e.courier!==undefined)return this.mail.victory(e)
     const {b,sea:s}=this,z=e.region
     this.t.kills++
     if(!e.final)s.book[e.wild]++

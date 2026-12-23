@@ -1,3 +1,4 @@
+import {couriers,bondLevel} from './couriers.js'
 import {prepareEnemy,recordWin,barrierHit,challengeStep,wardFactor,perfectDodge} from './combat-rules.js'
 import {stars,runeRank} from './constellation.js'
 import {attuned,trialAction,trialFactor} from './heirlooms.js'
@@ -276,8 +277,11 @@ export class Battle {
     this.profile.pet = ev ? id : null
     if(ev||t.favors[t.friend]!==2)t.friend=0
     const friend=villagers[t.friend]
-    const event=ev||(friend?{element:friend.element}:null)
-    this.pet = event ? { event, wild:friend?.buddy, x: this.hero.x - 80, y: this.hero.y - 8, cd: 2 } : null
+    if(ev||friend)t.mail.partner=-1
+    const courier=t.mail.partner
+    const pal=couriers[courier]
+    const event=ev||(friend?{element:friend.element}:pal?{element:pal.element}:null)
+    this.pet = event ? { event, courier, wild:friend?.buddy, x: this.hero.x - 80, y: this.hero.y - 8, cd: 2 } : null
   }
   befriend(z){
     const t=this.profile.travel
@@ -297,7 +301,8 @@ export class Battle {
     if (this.state !== 'battle' || !target || (this.field && !target.alert)) return
     p.cd -= dt
     if (p.cd > 0) return
-    p.cd = 4
+    const bond=p.courier>=0?bondLevel(this.profile.travel.mail.bonds[p.courier]):1
+    p.cd = 4-.6*(bond-1)
     const { element } = p.event
     if (element === 'bloom' && h.hp < this.hpMax) this.heal(0.03)
     if (element === 'lunar') h.mp = Math.min(this.mpMax, h.mp + 12)
@@ -309,7 +314,7 @@ export class Battle {
       aim: target,
       kind: element === 'frost' ? 'ice' : 'star',
       life: 2,
-      damage: element === 'ember' ? 98 : 48,
+      damage: (element === 'ember' ? 98 : 48)*(1+.35*(bond-1)),
       age: 0,
     })
   }

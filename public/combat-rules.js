@@ -26,6 +26,7 @@ export function prepareEnemy(b,e){
   const floor=(8300+p.level*1130)*(1+p.wand*.045)*(p.level>=12?1.16:1)*(b.field?1:.68)
   e.hp=e.max=Math.round(Math.max(e.hp*1.63,floor))
   e.damage=Math.max(e.damage,Math.round(b.hpMax*.118))
+  if(e.courier!==undefined)return e
   e.cup={id:bossIndex(b,e),start:b.time,hits:0}
   e.ward=e.rival===undefined?'ready':'spent'
   e.vulnerable=0

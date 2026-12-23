@@ -186,8 +186,8 @@ function drawEnemy(c, e, t, event, hover, locked) {
     for(let j=0;j<8;j++)star(c,x+Math.sin(t*1.5+j*91)*size*.58,y-size*((t*.64+j*.35)%1),j%2?5:8,'#ffe498')
   }
   const ocean=e.ocean?seaSprite(e.wild):null
-  const img = ocean?art[ocean[0]]:e.rival!==undefined?art.rivals:type>=6?art[beastAtlas(e.wild)]:type < 0 ? familiar(event) : art.beasts
-  const r = ocean?frames[ocean[0]][ocean[1]]:e.rival!==undefined?frames.rivals[e.rival]:type>=6?beastRect(e.wild):type < 0 ? [0, 0, 480, 480] : rects[type]
+  const img = e.courier!==undefined?art.couriers:ocean?art[ocean[0]]:e.rival!==undefined?art.rivals:type>=6?art[beastAtlas(e.wild)]:type < 0 ? familiar(event) : art.beasts
+  const r = e.courier!==undefined?frames.couriers[e.courier]:ocean?frames[ocean[0]][ocean[1]]:e.rival!==undefined?frames.rivals[e.rival]:type>=6?beastRect(e.wild):type < 0 ? [0, 0, 480, 480] : rects[type]
   const height = size * (1 + 0.028 * bob) * (e.spell && !air ? 0.91 : 1)
   const w = (height * r[2]) / r[3]
   c.save()
@@ -579,7 +579,8 @@ export class Renderer {
         py = p.y - 52 + Math.sin(t * 4) * 7
       shadow(c, p.x, p.y, 27)
       glow(c, p.x, py, 52, elements[p.event.element][1] + 'aa')
-      if(p.wild!==undefined)sprite(c,beastAtlas(p.wild),p.wild%12,p.x,py+30,68,b.hero.face===1)
+      if(p.courier>=0)sprite(c,'couriers',p.courier,p.x,py+30,68,b.hero.face===1)
+      else if(p.wild!==undefined)sprite(c,beastAtlas(p.wild),p.wild%12,p.x,py+30,68,b.hero.face===1)
       else c.drawImage(familiar(p.event), p.x - 40, py - 40, 80, 80)
       star(c, p.x, py - 43, 7, '#ffec8e')
     }

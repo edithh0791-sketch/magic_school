@@ -1762,3 +1762,36 @@ h2::after {
 @media(min-aspect-ratio:3/4){.explore #combo{left:17%;top:30%}}
 @media(pointer:coarse) and (min-aspect-ratio:3/4){.explore #combo{top:37%;left:18%}}
 @media(max-aspect-ratio:3/4){.explore #combo{top:31%;left:3%}}
+
+#postbox{
+  left:1.9em;top:19.85em;min-width:9.6em;display:flex;align-items:center;justify-content:center;
+  gap:.4em;background:linear-gradient(#56386fe8,#232444f7);border:1px solid #f4d38a;
+  border-radius:1.6em;padding:.36em .53em;box-shadow:var(--shadow);font-weight:780
+}
+#postbox i{color:#ffdf82;font-size:1.1em;font-style:normal}
+#postbox span{font-size:.9em;color:#fff0b2}
+#panel[data-page=club]{width:min(48em,95vw)}
+.postfriends article{align-items:center}
+.postfriends h3{font-size:1em}
+.postfriends button.action{font-size:.85em;margin-top:.55em}
+.postfriends .smallArt{width:5.7em;height:5.7em}
+.mailing .smallArt{width:5em;height:5em}
+.postmarks{margin-top:.6em;display:flex;flex-wrap:wrap;gap:.4em}
+.postmark{color:#ffdf87;padding:.25em .5em;border-radius:.4em;border:1px dashed currentColor}
+.postmark.other{color:#ffafd8}
+@media(max-width:850px),(pointer:coarse),(max-aspect-ratio:21/20){
+ #postbox{top:23em;left:1.4em;min-width:9em}
+ #postbox kbd{display:none}
+}
+@media(max-aspect-ratio:3/4){
+ #postbox{top:23.5em;font-size:1.19em;left:1.35em;min-width:9.4em}
+}
+@media(max-height:540px) and (min-aspect-ratio:13/10){
+ #postbox{left:12.5em;top:11em}
+}
+@media(max-width:520px){
+ .mailing .smallArt{width:4em;height:4em}
+ .mailing.line{gap:.5em}
+ .mailing h3{font-size:1.03em}
+ .mailing.line button.action{padding-inline:.55em}
+}

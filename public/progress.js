@@ -1,3 +1,4 @@
+import {postalData} from './couriers.js'
 import {trophyCount} from './combat-rules.js'
 import {availableSP,spentStars} from './constellation.js'
 import {oceanData} from './nouvel-atlas.js'
@@ -68,7 +69,7 @@ export function travelData(data,p){
     escort:!progress[1]&&t.escort===true,
     boxes,gathered,book:list(24,i=>integer(t.book?.[i])),
     caught:list(9,i=>integer(t.caught?.[i])),fish:integer(t.fish),food:bound(t.food,900),
-    ...equipmentData(t),
+    ...equipmentData(t),mail:postalData(t.mail),
     finale:integer(t.finale,2),timesWon:integer(t.timesWon),
     favors:list(9,i=>integer(t.favors?.[i],2)),
     side:integer(t.side,8),post:integer(t.post,7),cubs:integer(t.cubs,7),rescued:integer(t.rescued,3),

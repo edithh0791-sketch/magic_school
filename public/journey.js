@@ -139,7 +139,8 @@ export function worldPanel(kind,b){
       return `<div class="line">${icon(5)}<div><small>${q.target?distances(b,q.target)+'　·　':''}다음 목표</small><h3>${q.title}</h3><p>${q.detail}</p></div></div>
       ${btn(f.guardian?'전투 계속하기':f.arrival?'길 안내 중지':'길 찾기',f.guardian?'close':f.arrival?'stop':'navigate',true,!q.target&&!f.arrival)}
       ${zone&&t.visited[zone]&&!t.seals[zone]?`<p>${regions[zone].story}</p>`:''}
-      ${t.side||t.followMemory?btn('본편으로 안내 전환','mainquest'):''}
+      ${t.enrolled?btn('고민 우편함　·　돌발 의뢰와 동행','postal'):''}
+      ${t.side||t.followMemory||t.mail.track?btn('본편으로 안내 전환','mainquest'):''}
       ${row('흩어진 악보',flags(t.seals)+' / 8')}
       ${score(t)}
       <p>지역 수호자에게 음표 여덟 개를 받고 실습 던전 세 곳을 통과하면 잿불 분화구의 월식의 틈이 열려요.</p>

@@ -13,7 +13,7 @@ export const preloadOcean=()=>Promise.all(['tide1','tide2','tide-city','tide-flo
 export async function preload() {
   await Promise.all(
     [
-      'tide-actors',
+      'tide-actors','couriers',
       'classphoto','rivals','noa-awake','isol-awake','theo-awake',
       'noa','isol','theo','knives','bard','cannon',
       'biome','landmarks','folk','wild','wild2','props','places','trees','terrain','boss','sena','ranger','sena-awake',

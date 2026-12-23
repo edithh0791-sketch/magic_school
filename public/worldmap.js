@@ -96,6 +96,10 @@ export function drawMap(canvas,f,selected){
   for(const p of f.map.objects)if(['box','shell'].includes(p.kind)&&f.available(p)){
     sprite(c,f.ocean?'tide-garden':'props',f.ocean?3:7,p.x*scale,p.y*scale,17)
   }
+  for(const p of f.mail.hosts)if(f.available(p)){
+    star(c,p.x*scale,p.y*scale,11,'#843553',4,0,.56)
+    star(c,p.x*scale,p.y*scale,8,'#ffafd8',4,0,.56)
+  }
   const goal=f.objective().target
   if(goal){
     star(c,goal.x*scale,goal.y*scale-6,22,'#754713',5,0,.54)
@@ -123,9 +127,9 @@ export function miniMap(canvas,f){
     else oval(c,wall.x,wall.y,wall.rx,wall.ry,'#614928aa')
   }
   for(const e of f.b.enemies)mark(c,e.x,e.y,e.boss?73:37,e.boss?'#c01973':'#ff6761')
-  for(const o of f.map.objects){
+  for(const o of f.sites){
     if(Math.abs(o.x-h.x)>1360||Math.abs(o.y-h.y)>1360||!f.available(o))continue
-    const color=({memory:'#ffd580',ferry:'#33f9df',shell:'#fd93c4',port:'#45d1ff',chronometer:'#fed588',task:'#fef994',ward:'#e85256',lien:'#fff',captain:'#fff',orb:'#e8acc8',way:'#1ddfff',box:'#ffc952',fish:'#0ca1ff',portal:'#b171ed',school:'#b171ed',tower:'#ffe870',
+    const color=({courier:'#ff9dcc',memory:'#ffd580',ferry:'#33f9df',shell:'#fd93c4',port:'#45d1ff',chronometer:'#fed588',task:'#fef994',ward:'#e85256',lien:'#fff',captain:'#fff',orb:'#e8acc8',way:'#1ddfff',box:'#ffc952',fish:'#0ca1ff',portal:'#b171ed',school:'#b171ed',tower:'#ffe870',
       resident:'#00efe9',cub:'#ddfff6',prof:'#fff',student:'#fff',alchemy:'#fff',node:'#48ec95',guard:'#ee5074',chick:'#ffd556',rift:'#df88fa'})[o.kind]
     if(!color)continue
     mark(c,o.x,o.y,o.kind==='node'?35:55,color)
