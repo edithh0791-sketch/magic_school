@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Battle,loadProfile,students} from '../public/game.js'
 import {promote,discipline,paths} from '../public/classes.js'
+import {signatures} from '../public/techniques.js'
 import {contextOf,promptFor} from '../server/director.js'
 const reload=p=>loadProfile(JSON.parse(JSON.stringify(p)))
 const dummy=b=>{
@@ -10,6 +11,28 @@ const dummy=b=>{
   return target
 }
 const elapse=(b,s)=>{for(let i=0;i<60*s;i++)b.update(1/60,{fire:false,x:0,y:0})}
+const spellsInFlight=b=>[...b.zones,...b.projectiles,...b.devices,...b.fx].map(item=>item.form).filter(Boolean)
+test('All 24 career techniques have their own combat visual and do not alter save records',()=>{
+  assert.equal(new Set(signatures.flat()).size,24)
+  for(const [student,forms] of signatures.entries()){
+    const p=loadProfile({level:20,student}),b=new Battle(p)
+    for(const branch of [1,2]){
+      b.start(0)
+      dummy(b)
+      promote(p,branch)
+      p.travel.training[student]=3
+      promote(p,branch+2)
+      const before=JSON.stringify(p)
+      for(const i of [7,8]){
+        assert.ok(b.cast(i))
+        assert.ok(spellsInFlight(b).includes(forms[2*(branch-1)+i-7]),b.title)
+      }
+      assert.equal(JSON.stringify(p),before)
+      elapse(b,10)
+      assert.deepEqual(spellsInFlight(b),[])
+    }
+  }
+})
 for(const [student,s] of students.entries()){
   for(const [index,job] of paths[student].entries()){
     test(s.name+' · '+job.name+' → '+job.master+' · promotion, training and both live skills',()=>{

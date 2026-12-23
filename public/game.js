@@ -6,7 +6,7 @@ import {prepareEnemy,recordWin,barrierHit,challengeStep,wardFactor,perfectDodge}
 import {stars,runeRank} from './constellation.js'
 import {attuned,trialAction,trialFactor} from './heirlooms.js'
 import {classId,newStudents,skillAt,jobLabel,discipline} from './classes.js'
-import {deviceStep,resolvePulse,classAttack,activate} from './techniques.js'
+import {flourish,soulColors,deviceStep,resolvePulse,classAttack,activate} from './techniques.js'
 import { pick, validEvent, missions, seeded } from './events.js'
 
 import {villagers} from './residents.js'
@@ -699,7 +699,7 @@ export class Battle {
     const h = this.hero,
       prev = h.hp
     h.hp = Math.min(this.hpMax, prev + Math.round(this.hpMax * fraction))
-    this.float(h, '+' + Math.round(h.hp - prev), '#8aff99', true)
+    if (h.hp-prev>=.5) this.float(h, '+' + Math.round(h.hp - prev), '#8aff99', true)
     this.burst(h, '#86ff9f', 105, 'heal')
   }
   aim() {
@@ -835,7 +835,7 @@ export class Battle {
         this.slash(165, 162*mult, '#ff556d', true)
       } else if (i === 2) {
         this.shake = 6
-        this.burst(h, '#69b9ff', 270, 'shock')
+        flourish(this,h,'thunder','#69b9ff',270,.6)
         this.slash(270, 205*mult, '#aaccff')
       } else {
         h.counter = 2
@@ -886,7 +886,7 @@ export class Battle {
       h.invincible = 1.6
       empower(this)
       this.shake = 8
-      this.burst(h, '#e9bbff', 600, 'level')
+      flourish(this,h,'soul',soulColors[h.student],420,1.04,h.student)
       for (const e of this.enemies) if(!this.field||distance(e,h)<660)this.hit(e, 76)
     } else if (i === 5) {
       const dir =
@@ -1059,6 +1059,7 @@ export class Battle {
           this.hit(e, z.damage)
           if(z.kind==='thorn'&&!e.boss){e.stun=2;e.charge=0;e.spell=null}
         }
+        flourish(this,z,z.kind,z.kind==='thorn'?'#ff7ec7':'#ff9733',z.r,.71)
         this.shake = 6
         this.notify('meteor')
       } else {
@@ -1068,8 +1069,8 @@ export class Battle {
         if(z.weather===0&&!inside)this.flowers.push({x:z.x,y:z.y,life:6})
         if(z.weather===4)h.cd[1]=h.cd[2]=0
       }
-      if(z.kind==='beam'||z.kind==='ring')return false
-      this.burst(z, z.kind==='thorn'?'#ff7ec7':'#ff9733', z.r, 'shock')
+      if(z.kind==='beam'||z.kind==='ring'||z.kind==='thorn'||z.kind==='meteor')return false
+      this.burst(z, '#ff9733', z.r, 'shock')
       return false
     })
     this.projectiles = this.projectiles.filter((b) => {
@@ -1091,6 +1092,7 @@ export class Battle {
         if (distance(b, b.aim) < b.aim.size * 0.32 + 6) {
           if(b.device&&b.aim.rival!==undefined)trialAction(this,'device')
           this.hit(b.aim, b.damage, b.kind === 'ice')
+          if(b.form&&!b.device)flourish(this,b.aim,'strike',b.color,b.form==='polaris'?93:47,.34,0,b.a)
           if(b.splash){
             this.burst(b.aim,'#ff9e43',99,'shock')
             for(const other of this.enemies)if(other!==b.aim&&distance(other,b.aim)<125)this.hit(other,b.damage*.6)

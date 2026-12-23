@@ -71,6 +71,7 @@ try{
         for(const code of [4,7,8,0,1,2]){
           if(!b.cast(code))throw new Error('cannot cast '+b.title+' '+code)
           renderer.draw(b,null)
+          renderer.draw(b,null,true)
         }
         for(let j=0;j<4;j++){
           b.hero.move=j%2===1

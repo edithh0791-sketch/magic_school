@@ -1,3 +1,4 @@
+import {drawSpell,specialMissile,deviceBody} from './spell-art.js'
 import {classroom,lessonCircles} from './sky-art.js'
 import {bossSprite} from './skyways.js'
 import {badges} from './equipment.js'
@@ -328,6 +329,7 @@ function bullet(c, b, t) {
   c.lineTo(1, -11)
   c.lineTo(1, 11)
   c.fill()
+  if(b.form&&specialMissile(c,b,t)){c.restore();return}
   if(b.kind==='music'){
     c.rotate(-b.a)
     label(c,'♪',0,0,35,'#fffee4','#0e998a')
@@ -521,13 +523,17 @@ export class Renderer {
       }
     actors=[...(campus ? b.points : b.enemies), b.hero].sort((a,b)=>a.y-b.y)
     }
+    for (const f of b.fx) {
+      if(f.kind==='magic')drawSpell(c,f,reduce)
+      if(f.kind==='heal'||f.kind==='level')effects(c,f,t)
+    }
     for (const e of b.enemies) danger(c, e)
     for (const z of b.zones) {
       if(z.kind==='skill'){
-        if(z.life>.64||z.cut)continue
-        oval(c,z.x,z.y,z.r,z.r*.72,z.color+'27',z.color,2)
+        if(z.life>.47||z.cut)continue
+        oval(c,z.x,z.y,z.r,z.r*.72,z.color+'12',z.color,2)
         c.save();c.translate(z.x,z.y);c.scale(1,.72)
-        seal(c,0,0,z.r*.93,-t*.86,z.color)
+        seal(c,0,0,z.r*.93,-t*.86,z.color+'8e')
         c.restore()
         continue
       }
@@ -575,6 +581,7 @@ export class Renderer {
       c.save()
       c.translate(x,y-34+Math.sin(t*6)*4)
       glow(c,0,0,64,color+'a0')
+      if(deviceBody(c,device,reduce?0:t)){c.restore();continue}
       seal(c,0,0,43,t,color)
       oval(c,0,0,28,28,'#152448','#ffce7c',3)
       c.beginPath();c.arc(0,0,26,0,TAU);c.clip()
@@ -593,7 +600,7 @@ export class Renderer {
       star(c, p.x, py - 43, 7, '#ffec8e')
     }
     for (const p of b.projectiles) bullet(c, p, t)
-    for (const f of b.fx) effects(c, f, t)
+    for (const f of b.fx) if(!['magic','heal','level'].includes(f.kind))effects(c, f, t)
     if(b.field)this.landscape.finish(c,b.field,reduce?0:t)
     else if (b.hero.flash > 0) {
       const g = c.createRadialGradient(720, 405, 180, 720, 405, 780)

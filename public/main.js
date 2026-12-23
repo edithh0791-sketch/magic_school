@@ -1,3 +1,4 @@
+import {soulColors} from './techniques.js'
 import {admission} from './admission.js'
 import {barrierActive,changeDifficulty} from './combat-rules.js'
 import {liquidate,outfit,temper,tailor,setBadge} from './equipment.js'
@@ -11,7 +12,7 @@ import {Nouvel,swapRealm} from './nouvel.js'
 import {SaveBook,preferences,fileLimit,downloadProfile} from './savebook.js'
 import {trackMemory,rivalBattle} from './heirlooms.js'
 import {Reader,scenesFor,chaptersIn,shelve} from './reader.js'
-import {promote,classId,practiceNeeded} from './classes.js'
+import {promote,classId,practiceNeeded,discipline} from './classes.js'
 import {skillIcon} from './career-panel.js'
 import {accept,finish,solve,solveAsWalk,residentGoal} from './residents.js'
 import {Expedition} from './expedition.js'
@@ -102,6 +103,20 @@ function banner(s, duration = 1.45) {
   $('banner').textContent = s
   bannerTime = duration
 }
+function spotlight(index){
+  const name=b.skill(index).name
+  if(!prefs.shake){banner('✦　'+name+'　✦',1);return}
+  const el=$('limit')
+  el.hidden=true
+  el.dataset.student=profile.student
+  el.style.setProperty('--magic',index===4?soulColors[profile.student]:discipline(profile).color)
+  el.querySelector('small').textContent=index===4?b.student.name+'  ·  각성':b.title
+  el.querySelector('b').textContent=name
+  // A second action can interrupt the first portrait.
+  void el.offsetWidth
+  el.hidden=false
+}
+$('limit').onanimationend=e=>{if(e.animationName==='spellPortrait')$('limit').hidden=true}
 function prepare() {
   if (!b.field && !b.sky && b.wave < 3 && !director.ctx) director.prepare(b.context(), prefs.ai)
 }
@@ -133,7 +148,10 @@ function onBattle(type, info) {
     case 'save':
       save()
       break
-    case 'special':sound.play('level');banner(info,1);break
+    case 'special':
+      if(info===b.skill(8)?.name)spotlight(8)
+      else banner(info,1)
+      break
     case 'level':
       if([5,12].includes(profile.level))message('전직과 수련을 확인하세요 [P]')
       message('레벨 업! ' + b.student.name + ' · Lv. ' + profile.level)
@@ -171,7 +189,7 @@ function onBattle(type, info) {
       )
       break
     case 'cast':
-      if (info === 4) banner('✦　' + b.student.skills[4].name + '　✦')
+      if (info === 4) spotlight(4)
       break
     case 'clear':
       prepare()
@@ -457,6 +475,7 @@ function open(kind) {
   modal = kind
   $('veil').hidden = false
   $('hud').inert = true
+  $('limit').hidden = true
   $('banner').hidden = true
   const locked = ['railChoice','railLoss','boarding','choice', 'won', 'lost','rescue','crossing'].includes(kind)
   const panel = $('panel')

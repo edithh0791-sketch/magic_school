@@ -1879,13 +1879,14 @@ h2::after {
 #panel[data-page=admission]{width:100%;max-height:none;height:100%;font-size:min(1.23vw,2.05dvh);background:#132a53;border:none;border-radius:0;box-shadow:none;animation:none}
 .admission,.panorama,.schoolLight,.admission:before,.admission:after{position:absolute;inset:0}
 .admission{isolation:isolate;overflow:hidden;background-color:#102750}
-.panorama{z-index:-3;background-size:cover;background-position:70% 29%}
-.admission[data-student="0"] .panorama{background-image:url(art/admission0.webp)}
-.admission[data-student="1"] .panorama{background-image:url(art/admission1.webp);background-position:61% 28%}
-.admission[data-student="2"] .panorama{background-image:url(art/admission2.webp)}
-.admission[data-student="3"] .panorama{background-image:url(art/admission3.webp)}
-.admission[data-student="4"] .panorama{background-image:url(art/admission4.webp)}
-.admission[data-student="5"] .panorama{background-image:url(art/admission5.webp)}
+.panorama{background-image:var(--splash);z-index:-3;background-size:cover;background-position:70% 29%}
+.admission[data-student="0"],#limit[data-student="0"]{--splash:url(art/admission0.webp)}
+.admission[data-student="1"],#limit[data-student="1"]{--splash:url(art/admission1.webp)}
+.admission[data-student="1"] .panorama{background-position:61% 28%}
+.admission[data-student="2"],#limit[data-student="2"]{--splash:url(art/admission2.webp)}
+.admission[data-student="3"],#limit[data-student="3"]{--splash:url(art/admission3.webp)}
+.admission[data-student="4"],#limit[data-student="4"]{--splash:url(art/admission4.webp)}
+.admission[data-student="5"],#limit[data-student="5"]{--splash:url(art/admission5.webp)}
 .admission:before{content:'';z-index:-2;background:linear-gradient(90deg,#05122ff7 0%,#091e47db 16%,#0b245485 36%,transparent 57%),linear-gradient(transparent 63%,#070f2d70)}
 .admission:after{content:'';pointer-events:none;inset:1.25em;border:1px solid #ffe3aac2;mask-image:linear-gradient(105deg,black,transparent 38%,transparent 64%,black);box-shadow:0 0 0 3px #18245126,0 0 0 5px #fff4c04d}
 .schoolLight{pointer-events:none;z-index:-1}
@@ -1967,3 +1968,60 @@ h2::after {
  .admitMode{font-size:1.04em}
 }
 @media(prefers-reduced-motion:reduce){.schoolLight{display:none}}
+
+#limit {
+  --face-x: 111%;
+  --face-y: 23%;
+  width: 29em;
+  height: 8.8em;
+  left: 0;
+  bottom: 39%;
+  filter: drop-shadow(0 .2em .49em #06092175);
+  pointer-events: none;
+  animation: spellPortrait 1.13s cubic-bezier(.2,.55,.28,1);
+}
+#limit[data-student="1"]{--face-x:94%;--face-y:19%}
+#limit[data-student="2"]{--face-x:104%;--face-y:29%}
+#limit[data-student="3"]{--face-x:108%;--face-y:18%}
+#limit[data-student="4"]{--face-x:103%;--face-y:23%}
+#limit[data-student="5"]{--face-x:99%;--face-y:23%}
+#limit>div, #limit:before, #limit>div:after{
+  position:absolute;
+  inset:0;
+  clip-path:polygon(0 7%,100% 0,93% 30%,97% 27%,86% 95%,0 100%);
+}
+#limit:before{
+  content:'';
+  background:linear-gradient(106deg,#fff2a4, var(--magic) 24%,white 57%,var(--magic));
+}
+#limit>div{
+  inset:3px 2px 3px 0;
+  background:
+    linear-gradient(90deg,transparent 19%,#11256855 34%,#0d1a47dc 47%,#0b1744 78%,var(--magic)),
+    linear-gradient(170deg,transparent 53%,#0c204b6b),
+    var(--splash) var(--face-x) var(--face-y) / 203% auto no-repeat,#101d47;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+  align-items:start;
+  padding-left:41%;
+  gap:.25em;
+  text-shadow:0 .14em .15em #121427;
+  white-space:nowrap;
+}
+#limit>div:after{
+  content:'';
+  background:linear-gradient(111deg, transparent 29%, #fffeec8c,transparent 65%);
+  animation: spellShimmer .72s ease-out forwards;
+}
+#limit small{font-size:.96em;letter-spacing:.09em;color:#ffe4a4}
+#limit b{font:900 1.75em/1.3 AstelSerif,Pretendard,serif;letter-spacing:-.07em;color:#fff8d3}
+@keyframes spellPortrait{
+  from{translate:-87%;opacity:.1}
+  16%{translate:0;opacity:1}
+  73%{translate:0;opacity:1}
+  to{translate:-22%;opacity:0}
+}
+@keyframes spellShimmer{from{translate:-92%}to{translate:95%}}
+@media(max-aspect-ratio:1/1){#limit{bottom:67%;font-size:min(1em,2.25vw)}}
+@media(max-height:450px) and (min-aspect-ratio:1/1){#limit{bottom:38%;font-size:min(.9em,1.15vw)}}
