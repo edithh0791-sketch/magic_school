@@ -1,3 +1,7 @@
+import {dormTitles} from './dorm-panel.js'
+import {drawRoom} from './dorm-art.js'
+import {plant,harvest,feedBeds,bake,taste,setPartner,invite,renovate,acquire,place} from './household.js'
+import {callFriend,ensemble,harmony} from './duets.js'
 import {mounts,riding,ride,chargeAt,activeMount} from './mounts.js'
 import {soulColors} from './techniques.js'
 import {admission} from './admission.js'
@@ -22,7 +26,7 @@ import {regions,regionAt,clockText,dist} from './atlas.js'
 import {drawMap,mapPos,miniMap,clickMap,mapLayers,walkPin} from './worldmap.js'
 import {miniature} from './sprites.js'
 import { craft } from './campus.js'
-import { Battle, loadProfile, spells, xpGoal, clamp } from './game.js'
+import { Battle, loadProfile, spells, students, xpGoal, clamp } from './game.js'
 import { locations } from './events.js'
 import { scene, preload, familiar } from './art.js'
 import { Renderer } from './render.js'
@@ -104,14 +108,15 @@ function banner(s, duration = 1.45) {
   $('banner').textContent = s
   bannerTime = duration
 }
-function spotlight(index){
-  const name=b.skill(index).name
+function spotlight(index,partner){
+  const guest=partner?.j
+  const name=partner?partner.skill.name:b.skill(index).name
   if(!prefs.shake){banner('✦　'+name+'　✦',1);return}
   const el=$('limit')
   el.hidden=true
-  el.dataset.student=profile.student
-  el.style.setProperty('--magic',index===4?soulColors[profile.student]:discipline(profile).color)
-  el.querySelector('small').textContent=index===4?b.student.name+'  ·  각성':b.title
+  el.dataset.student=guest??profile.student
+  el.style.setProperty('--magic',partner?soulColors[guest]:index===4?soulColors[profile.student]:discipline(profile).color)
+  el.querySelector('small').textContent=partner?b.student.name+' × '+students[guest].name+'  ·  공명':index===4?b.student.name+'  ·  각성':b.title
   el.querySelector('b').textContent=name
   // A second action can interrupt the first portrait.
   void el.offsetWidth
@@ -148,6 +153,10 @@ function onBattle(type, info) {
       break
     case 'save':
       save()
+      break
+    case 'duet':
+      sound.play('special',info.skill.name,info.j)
+      spotlight(null,info)
       break
     case 'special':
       if(info===b.skill(8)?.name)spotlight(8)
@@ -232,6 +241,10 @@ function enterWorld(home=false) {
   close()
 }
 function visit(kind) {
+  if(dormTitles[kind]&&(!b.field||b.field.fighting)){
+    banner('필드에서 전투가 끝난 뒤 기숙사에 갈 수 있어요')
+    return
+  }
   if(b.sky&&kind==='quest'&&guideLesson(b))return
   if(b.sky&&['map','school','quest'].includes(kind))kind='railInfo'
   if(kind==='admission')selectedStudent=profile.student
@@ -348,6 +361,23 @@ const hp = $('hp'),
   xp = $('xp'),
   goal = $('goal'),
   combo = $('combo')
+const duetButton=$('duo')
+duetButton.onclick=()=>callFriend(b)
+function duetHud(h){
+  const duet=ensemble(profile)
+  duetButton.hidden=!duet||b.state==='campus'
+  if(!duet)return
+  const {skill,j}=duet
+  const ready=h.harmony>=harmony
+  const percent=ready?100:Math.floor(h.harmony*100/harmony)
+  duetButton.querySelector('i').className='voiceFace face'+j
+  duetButton.style.setProperty('--charge',percent+'%')
+  duetButton.classList.toggle('canCast',ready)
+  setText(duetButton.querySelector('b'),b.helper?'함께':ready?'공명':percent+'%')
+  const title=students[j].name+' · '+skill.name+' [2] · '+(ready?skill.detail:'명중 '+h.harmony+'/'+harmony)
+  duetButton.title=title
+  duetButton.setAttribute('aria-label',title)
+}
 function hud() {
   const h = b.hero,
     spells = slots.map((_,i)=>b.skill(i)),
@@ -358,6 +388,7 @@ function hud() {
   $('minimap').hidden=$('interactControl').hidden=$('clock').hidden=!b.field
   if(!b.field)$('use').hidden=$('ride').hidden=true
   updateBoss()
+  duetHud(h)
   $('quick').hidden=!b.field||b.field.fighting
   $('postbox').hidden=!b.field||b.field.fighting||!b.field.mail.enabled
   $('game').classList.toggle('awakened', h.awake > 0)
@@ -491,6 +522,11 @@ function turn(verb,index){
   open(next)
 }
 function open(kind) {
+  if(dormTitles[kind]&&(!b.field||b.field.fighting)){
+    close()
+    banner('전투가 끝난 뒤 기숙사에 갈 수 있어요')
+    return
+  }
   if(kind==='mode'&&!['mode','medals'].includes(modal))modeReturn=modal||'settings'
   stopInputs()
   modal = kind
@@ -513,6 +549,7 @@ function open(kind) {
     const [key,i]=canvas.dataset.sprite.split(' ')
     if(art[key])miniature(canvas,key,Number(i))
   }
+  if($('roomStage'))drawRoom($('roomStage'),expedition,kind==='furnish',0)
   if (kind === 'log' && director.entry)
     scene(panel.querySelector('[data-preview]'), b.stage, director.entry.event, profile.student)
   if (kind === 'log')
@@ -670,7 +707,7 @@ function input() {
 }
 const shortcuts = {
   Escape: 'settings',
-  KeyI: 'bag',
+  KeyI: 'bag',KeyO:'hall',
   KeyY:'stable',KeyU:'student',
   KeyK: 'book',
   KeyJ: 'log',
@@ -725,6 +762,7 @@ window.addEventListener('keydown', (e) => {
     return
   }
   if (modal) return
+  if(!e.repeat&&e.code==='Digit2'){callFriend(b);return}
   if(b.sky&&!e.repeat&&e.code==='KeyV'){guideLesson(b);return}
   if(b.field&&!e.repeat){
     if(e.code==='ShiftLeft'||e.code==='ShiftRight'){toggleRide();return}
@@ -848,6 +886,10 @@ function frame(now) {
       lastHUD = now
     }
   }
+  if((modal==='hall'||modal==='furnish')&&prefs.shake&&now-lastHUD>55){
+    drawRoom($('roomStage'),expedition,modal==='furnish',now*.001)
+    lastHUD=now
+  }
   sound.music(document.hidden?'':selectScore(b,modal,reader))
   if(modal==='tideGame'&&expedition.running?.playing){
     const a=expedition.running
@@ -876,7 +918,7 @@ function resumeSession(){
   r.draw(b,null,true)
   if(reader.resume()){
     const undersea=['arrival','district','stamp','chronometer','tideVictory','tideEnd'].includes(reader.after)
-    if(!reader.after.startsWith('rail')&&undersea!==!!expedition.ocean)reader.after='library'
+    if(reader.after!=='table'&&!reader.after.startsWith('rail')&&undersea!==!!expedition.ocean)reader.after='library'
     if(reader.after==='district')expedition.current=expedition.byId['way'+(reader.id-45)]
     if(reader.after==='stamp')expedition.lastSeal=[...profile.travel.chapters].reverse().find(id=>id>=54&&id<=61)-53
     if(reader.after==='chronometer')expedition.current=expedition.byId.chronometer
@@ -915,7 +957,7 @@ $('savefile').onchange=async(e)=>{
 }
 function needsSeaArt(){
   const t=profile.travel
-  return t.tide.active||t.tide.fin===2||t.chapters.some(id=>id>=44)
+  return t.tide.active||t.tide.fin===2||t.chapters.some(id=>id>=44&&id<110)
 }
 async function restoreWorld(){
   if(needsSeaArt()){
@@ -925,7 +967,7 @@ async function restoreWorld(){
       saves.issue='누벨 그림을 불러오지 못했어요.'
     }
   }
-  if(profile.travel.chapters.some(id=>id>=67)){
+  if(profile.travel.chapters.some(id=>id>=67&&id<110)){
     try{await preloadSky()}catch{saves.issue='하늘 열차의 그림을 다시 불러와야 해요.'}
   }
   if(profile.travel.tide.active){
@@ -999,6 +1041,31 @@ function worldAction(verb,key){
     $('panel').querySelector('.content').scrollTop=y
   }
   switch(verb){
+    case 'tile':
+    case 'putAway':
+      if(modal==='furnish'&&t.dorm.owned[f.decor??0]&&place(t.dorm,f.decor??0,verb==='tile'?i:-1))refresh()
+      break
+    case 'decor':if(modal==='furnish'&&t.dorm.owned[i]!==undefined){f.decor=i;refresh()}
+      break
+    case 'buyDecor':
+      if(modal==='furnish'&&acquire(profile,i)){sound.play('level');refresh()}
+      break
+    case 'theme':if(modal==='furnish'&&renovate(t,i))refresh();break
+    case 'plant':if(modal==='farm'&&plant(t.dorm,i))refresh();break
+    case 'fertilize':if(modal==='farm'&&feedBeds(profile))refresh();break
+    case 'harvest':if(modal==='farm'&&harvest(t.dorm)){sound.play('pickup');refresh()}break
+    case 'bake':if(['table','kitchen'].includes(modal)&&bake(t.dorm,i)){sound.play('pickup');refresh()}break
+    case 'taste':if(modal==='kitchen'&&taste(t.dorm,i)){sound.play('level');refresh()}break
+    case 'partner':if(modal==='table'&&setPartner(profile,i))refresh();break
+    case 'invite':{
+      if(modal!=='table')break
+      const ids=invite(profile,i)
+      if(!ids)break
+      sound.play('level')
+      if(reader.begin(ids,'table')){save();open('story')}
+      else refresh()
+      break
+    }
     case 'mount':if(modal==='stable')toggleRide(i);break
     case 'train':train();break
     case 'station':{

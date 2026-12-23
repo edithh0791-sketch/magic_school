@@ -68,7 +68,7 @@ export class Expedition {
     this.cancel()
     this.clearBoss()
     const pos=revive?home:this.nav.nearest(t)
-    Object.assign(b.hero,pos,{hp:revive?b.hpMax:Math.min(t.hp||b.hpMax,b.hpMax),mp:revive?b.mpMax:Math.min(t.mp,b.mpMax),energy:t.energy,invincible:2})
+    Object.assign(b.hero,pos,{hp:revive?b.hpMax:Math.min(t.hp||b.hpMax,b.hpMax),mp:revive?b.mpMax:Math.min(t.mp,b.mpMax),energy:t.energy,harmony:t.dorm.resonance[b.hero.student],invincible:2})
     this.cool=0
     this.truce=2
     this.ride=-1
@@ -85,6 +85,7 @@ export class Expedition {
   checkpoint(){
     if(!this.active)return
     const h=this.b.hero
+    this.t.dorm.resonance[h.student]=h.harmony
     Object.assign(this.t,this.b.state==='lost'?{...home,hp:0,mp:150}:{x:h.x,y:h.y,hp:h.hp,mp:h.mp,energy:h.energy})
   }
   save(){

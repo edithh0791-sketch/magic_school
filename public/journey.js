@@ -18,7 +18,7 @@ export const worldTitles={
   ...oceanTitles,crossing:'항해 준비',
   memory:'학생 외전',trial:'기억의 시련',heirloom:'소중한 기념품',activity:'마을 이야기',resident:'마을 주민',friendship:'새로운 친구',prologue:'소리가 사라진 아침',faculty:'오르 교수의 연구실',journey:'별의 악보',chapter:'전이석의 기억',
   map:'아스텔 전도',challenge:'지역 수호자',seal:'되찾은 음표',rift:'월식의 틈',finale:'월식의 노래',
-  graduation:'아스텔 졸업식',guide:'마물과 물고기',hall:'별빛 기숙사',jobs:'교내 의뢰',
+  graduation:'아스텔 졸업식',guide:'마물과 물고기',jobs:'교내 의뢰',
   fishing:'낚시터',portal:'실습 던전',rest:'기숙사',rescue:'학원으로 귀환',return:'필드로 돌아가기',
   controls:'모험 안내',record:'모험 기록',notes:'작은 연주회'
 }
@@ -187,14 +187,6 @@ export function worldPanel(kind,b){
       <p>달걀콩의 서툰 울음, 풍차가 바람을 가르는 소리, 부두 끝에 찰싹거리는 물결. 잊고 있던 소리가 다시 모여 학교의 아침 종이 됩니다.</p></div>
       ${score(t)}<small>졸업 후에도 모험과 의뢰, 수호자 재도전, 마물 도감 수집을 계속할 수 있어요.</small>
       ${btn('제2권　·　누벨행 잠수정 찾기','walk-ferry',true)}${btn('다시, 나만의 모험으로','close')}`
-    case 'hall':
-      return `${photo('campus')}<h3>별빛 기숙사 · ${clockText(f.date)}</h3>
-      <p>식당에서 재료를 요리하거나 아침까지 푹 쉬세요. 잠을 자면 체력과 마나가 회복돼요.</p>
-      ${btn('아침까지 쉬기','sleep',true,f.fighting)}
-      ${row('신선한 생선',t.fish+'마리')}
-      <small>생선 1마리로 구이를 만들어 먹으면 체력을 35% 회복하고 5분간 공격 배율이 15% 올라요. 최대 15분까지 연장할 수 있어요.</small>
-      ${btn('생선구이 만들기','cook',false,!t.fish||t.food>600)}
-      ${inline(btn('교내 의뢰','jobs'),btn('학생 교대','student'))}`
     case 'jobs':
       return `<p>학우들과 선생님이 부탁한 일이에요. 미리 해 둔 일도 인정받을 수 있어요.</p>
         ${jobs.map((job,i)=>{

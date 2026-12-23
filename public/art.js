@@ -13,6 +13,7 @@ export const preloadSky=()=>Promise.all(['railcast','guardians1','guardians2',..
 export const preloadOcean=()=>Promise.all(['seabed','tide1','tide2','tide-city','tide-floor','tide-garden'].map(loadSheet))
 export async function preload(onProgress = () => {}) {
   const sheets = [
+      'loft0','loft1','loft2','decor1','decor2','kitchen',
       'riders','mounts','asterra','tide-actors','couriers',
       'classphoto','rivals','noa-awake','isol-awake','theo-awake',
       'noa','isol','theo','knives','bard','cannon',

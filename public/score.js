@@ -100,14 +100,15 @@ export function selectScore(b,modal,reader){
  if(modal==='tideGame')return ''
  if(modal==='story'){
    const id=reader.id
-   if([25,66,108,109].includes(id))return 'credits'
+   if([25,66,108,109,125].includes(id))return 'credits'
    if([23,24,64,65,104,105,106,107].includes(id))return 'echo'
+   if(id>=110)return 'reading'
    if(id===67)return 'rail'
    if(id>=68&&id<=103)return stations[(id-68)%18]
    return id>=44?'palace':'reading'
  }
  if(['rail','railArrival','railResult','railBuff','boarding'].includes(modal))return 'rail'
- if(['library','memory','career','student','saves','log'].includes(modal))return 'reading'
+ if(['hall','table','kitchen','furnish','farm','library','memory','career','student','saves','log'].includes(modal))return 'reading'
  const enemy=b.enemies.find(e=>e.boss&&e.hp>0)
  if(enemy)return enemy.final||enemy.skyBoss===18?'eclipse':'boss'
  if(b.sky)return stations[b.sky.id]

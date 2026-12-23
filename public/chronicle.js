@@ -1,3 +1,4 @@
+import {tableStory} from './table-stories.js'
 import {railStory} from './rail-story.js'
 import {nouvelStory} from './nouvel-story.js'
 import {studentStory} from './student-stories.js'
@@ -93,6 +94,7 @@ const endingText=[
 export function episode(p,id,student=p.student,endingNumber){
   const t=p.travel,name=students[student].name,d=t.decisions
   const [vow,reply]=vows[student]
+  if(id>=110)return tableStory(id,students)
   if(id>=67)return railStory(p,id,name)
   if(id>=44)return nouvelStory(p,id,name)
   if(id>=26&&id<44)return studentStory(id,students)

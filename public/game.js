@@ -1,3 +1,5 @@
+import {harmony,helperStep} from './duets.js'
+import {grow,hasMeal} from './household.js'
 import {dismount,ridingStep,riding} from './mounts.js'
 import {beginSeal,nextSeal} from './sky-seals.js'
 import {empower} from './skyways.js'
@@ -238,6 +240,7 @@ export class Battle {
       hp: this.hpMax,
       mp: this.mpMax,
       energy: 0,
+      harmony:0,
       face: 1,
       walk: 0,
       move: false,
@@ -333,6 +336,7 @@ export class Battle {
   get awakeningTime(){return 8+this.stars[5]*.4+(this.badge===9?1.5:0)}
   get tideChoices(){return this.profile.travel.tide.choices}
   get decisions(){return this.profile.travel.decisions}
+  meal(i){return hasMeal(this.profile.travel,i)}
   get passive(){return discipline(this.profile)?.passive}
   get title(){return jobLabel(this.profile,this.student.job)}
   skill(i){return skillAt(this.profile,this.student,i)}
@@ -381,12 +385,12 @@ export class Battle {
     return 150 + this.stars[2]*8+(this.badge===3?20:0) + 50 * this.count('mana')
   }
   get critChance(){
-    return Math.min(1,(this.hero.focus?.15:0)+0.14+this.stars[4]*.01+(this.decisions[1]===2?.07:0)+this.gear(1)/100+(this.passive==='crit'?.12:0)+(this.hero.fury?.45:0))
+    return Math.min(1,(this.hero.focus?.15:0)+0.14+(this.meal(3)?.12:0)+this.stars[4]*.01+(this.decisions[1]===2?.07:0)+this.gear(1)/100+(this.passive==='crit'?.12:0)+(this.hero.fury?.45:0))
   }
   get power() {
     return (
       (this.difficulty===0?1.25:1) * (1 + 0.065 * (this.profile.level - 1) + 0.09 * this.profile.wand) *
-      (1 + (this.badge===11?.12:0) + (this.tideChoices[1]===2?.1:0) + (this.decisions[2]===2?.08:0) + (this.passive==='power'?.12:0)+0.25 * this.count('power') + (this.profile.travel.food>0?.15:0)) *
+      (1 + (this.meal(0)?.11:0) + (this.badge===11?.12:0) + (this.tideChoices[1]===2?.1:0) + (this.decisions[2]===2?.08:0) + (this.passive==='power'?.12:0)+0.25 * this.count('power') + (this.profile.travel.food>0?.15:0)) *
       (this.hero.awake > 0 ? 1.6 : 1)
     )
   }
@@ -412,6 +416,7 @@ export class Battle {
             : []
       this.mission = { ...missions[kind], kind, points, progress: 0, done: false }
     }
+    this.helper=null
     this.devices=[]
     this.projectiles = []
     this.zones = []
@@ -626,7 +631,7 @@ export class Battle {
       this.burst(h,'#93ecfa',145,'shock')
     }
     const difficultyFactor=[.55,1,1.32][this.difficulty]
-    const dmg = Math.round(amount * difficultyFactor * (this.badge===6?.9:1) * (1-.02*this.stars[3]) * (this.tideChoices[1]===1?.9:1) * (this.decisions[1]===1?.92:1) * 0.7 ** this.count('guard'))
+    const dmg = Math.round(amount * difficultyFactor * (this.meal(1)?.86:1) * (this.badge===6?.9:1) * (1-.02*this.stars[3]) * (this.tideChoices[1]===1?.9:1) * (this.decisions[1]===1?.92:1) * 0.7 ** this.count('guard'))
     const boss=this.enemies.find(e=>e.cup&&e.hp>0)
     if(boss&&dmg>0)boss.cup.hits++
     h.hp = Math.max(0, h.hp - dmg)
@@ -675,6 +680,9 @@ export class Battle {
     this.best = Math.max(this.best, this.combo)
     this.profile.best = Math.max(this.profile.best, this.best)
     const h = this.hero
+    if(!this.helper&&h.harmony<harmony&&this.profile.travel.dorm.partner[h.student]>=0){
+      if(++h.harmony===harmony)this.notify('news','공명 마법을 쓸 수 있어요! [2]')
+    }
     if (!h.awake) h.energy = Math.min(100, h.energy + (this.badge===5?2:0) + (this.tideChoices[0]===1?6:5))
     this.float(e, String(amount), crit ? '#ffdf43' : '#fff', crit)
     this.burst({ x: e.x, y: e.y - e.size * 0.42 }, ice ? '#a6faff' : '#fff2a3', 24)
@@ -772,6 +780,7 @@ export class Battle {
     const rank=this.rank[i]||0
     const mult=1+rank*.09
     h.cd[i] = s.cd * (i===5&&this.tideChoices[0]===2?.8:1) * (i === 0 ? (h.awake ? 0.52 : 1) : i === 6 ? 1 : 0.75 ** this.count('swift')) * (i===3?1-rank*.09:1)
+    if((i===1||i===2)&&this.meal(5))h.cd[i]*=.85
     if(i===0&&this.passive==='rapid')h.cd[0]*=.84
     if([1,2,7,8].includes(i)&&this.passive==='swift')h.cd[i]*=.88
     if(i>=7&&this.badge===4)h.cd[i]*=.9
@@ -1112,6 +1121,7 @@ export class Battle {
   update(dt, input) {
     this.time += dt
     const travel=this.profile.travel
+    if(grow(travel.dorm,dt))this.notify('news','창가 텃밭에 열매가 익었어요! [O]')
     travel.food = timeDown(travel.food,dt)
     this.fx = this.fx.filter((f) => (f.life -= dt) > 0)
     this.shake = timeDown(this.shake, 40 * dt)
@@ -1151,7 +1161,7 @@ export class Battle {
     if(h.song)h.hp=Math.min(this.hpMax,h.hp+dt*this.hpMax*.042)
     dec(h, dt, 'haste','fury','song', 'counter', 'invincible', 'attack', 'flash', 'awake')
     h.cd = h.cd.map((t) => timeDown(t, dt))
-    h.mp = Math.min(this.mpMax, h.mp + dt * (this.badge===3?1.15:1) * (this.decisions[2]===1?1.25:1) * (this.passive==='mana'?1.6:1) * (this.event?.element === 'lunar' ? 15 : 7.5))
+    h.mp = Math.min(this.mpMax, h.mp + dt * (this.meal(4)?1.5:1) * (this.badge===3?1.15:1) * (this.decisions[2]===1?1.25:1) * (this.passive==='mana'?1.6:1) * (this.event?.element === 'lunar' ? 15 : 7.5))
     const old={x:h.x,y:h.y}
     if (!this.field&&this.destination && distance(h, this.destination) < 8) this.destination = null
     h.move = !!(input.x || input.y || this.destination)
@@ -1170,7 +1180,7 @@ export class Battle {
       h.dash = timeDown(h.dash, dt)
     } else if (h.move) {
       const a = this.destination ? angle(h, this.destination) : Math.atan2(input.y, input.x)
-      const step = dt*(this.field?this.field.speed:246)*(1+this.gear(2)*.02+(this.badge===1?.12:0)+(this.decisions[0]===2?.08:0))*(h.haste?1.45:1)
+      const step = dt*(this.field?this.field.speed:246)*(1+(this.meal(2)?.15:0)+this.gear(2)*.02+(this.badge===1?.12:0)+(this.decisions[0]===2?.08:0))*(h.haste?1.45:1)
       advance(h, a, this.destination ? Math.min(distance(h,this.destination),step) : step)
       h.walk += dt * 15
       if (Math.abs(Math.cos(a)) > 0.01 && !h.attack) h.face = Math.cos(a) > 0 ? 1 : -1
@@ -1182,6 +1192,7 @@ export class Battle {
       this.field.after(dt)
     }else constrain(h)
     this.petStep(dt)
+    helperStep(this,dt)
     if (campus) {
       if (this.pending && distance(h, this.pending) < 105) this.interact(this.pending)
       return

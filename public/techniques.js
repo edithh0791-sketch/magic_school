@@ -27,9 +27,9 @@ export function volley(b,target,count,damage,kind,spread=280,options={}){
 function turret(b,p,n,damage,color,range=540,splash=false,form){
   b.devices.push({splash,form,x:p.x,y:p.y,n,damage,color,range,cd:.25,life:n*.83+1})
 }
-function pulse(b,center,n,damage,r,color,delay=.5,settings={}){
+export function pulse(b,center,n,damage,r,color,delay=.5,settings={}){
   for(let i=0;i<n;i++){
-    const life=.17+i*delay
+    const life=.17+(settings.lag||0)+i*delay
     const a=i*2.4,d=settings.scatter?i*21:0
     b.zones.push({kind:'skill',x:center.x+Math.cos(a)*d,y:center.y+Math.sin(a)*d,
       r,damage,color,life,max:life,form:settings.form,beat:i,ice:settings.ice,stun:settings.stun,

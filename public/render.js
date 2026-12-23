@@ -1,3 +1,4 @@
+import {soulColors} from './techniques.js'
 import {drawRider} from './mount-art.js'
 import {riding} from './mounts.js'
 import {drawSpell,specialMissile,deviceBody} from './spell-art.js'
@@ -73,7 +74,7 @@ function drawPoint(c, p, t, active) {
 }
 const rand = seeded(3334)
 const dust = Array.from({ length: 90 }, () => [rand() * 1440, rand() * 820, rand(), rand() * 6])
-function heroSprite(c, h, t) {
+export function heroSprite(c, h, t) {
   const frame = h.attack ? 2 : h.move ? (h.back && !h.dash ? 3 : 1) : 0
   const jump = h.move ? Math.abs(Math.sin(h.walk)) * 9 : Math.sin(t * 3) * 1.8
   const height = (frame === 1 ? 125 : 139) + jump * 0.24 + (h.awake ? 14 : 0)
@@ -94,6 +95,21 @@ function heroSprite(c, h, t) {
   }
   const sheet = students[h.student].art + (h.awake ? '-awake' : '')
   c.drawImage(art[sheet], ...r, -w * (frame === 0 ? 0.56 : 0.51), -height, w, height)
+  c.restore()
+}
+function drawFriend(c,a,t){
+  c.save()
+  c.globalAlpha=Math.min(.94,a.life*2,(6-a.life)*5)
+  const color=soulColors[a.student]
+  shadow(c,a.x,a.y,55)
+  glow(c,a.x,a.y-46,109,color+'a0')
+  c.save()
+  c.translate(a.x,a.y)
+  c.scale(1,.37)
+  seal(c,0,0,55,t,color)
+  c.restore()
+  heroSprite(c,a,t+.29)
+  star(c,a.x,a.y-155+Math.sin(t*6)*3,14,'#fffbc0')
   c.restore()
 }
 function drawHero(c, h, t, badge) {
@@ -562,7 +578,19 @@ export class Renderer {
       label(c, '✚', f.x, f.y + Math.sin(t * 3) * 7, 36, '#ebffbb', '#16a855')
     }
     const hover = cursor && this.enemyAt(b, cursor)
+    if(b.helper)actors=[...actors,b.helper].sort((a,b)=>a.y-b.y)
     for (const a of actors) {
+      if(a===b.helper){
+        c.save()
+        if(!b.field){
+          c.translate(a.x,a.y)
+          c.scale(unit/sx,unit/sy)
+          c.translate(-a.x,-a.y)
+        }
+        drawFriend(c,a,reduce?0:t)
+        c.restore()
+        continue
+      }
       if(b.field){
         if(a===b.hero){
           if(riding(b.field))drawRider(c,a,reduce?0:t,b.field.ride,b.field.charge)
