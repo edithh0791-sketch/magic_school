@@ -2,11 +2,9 @@ import {availableSP,spentStars} from './constellation.js'
 import {oceanData} from './nouvel-atlas.js'
 import {chapterCount,isChapter,bookmark} from './chapters.js'
 import {W,H,home,regions} from './atlas.js'
-import {pick} from './events.js'
+import {equipmentData} from './equipment.js'
+export {gearName,gearPrice,gearValue,gearDesc,gearDrop,handleGear,categories,origins,rarities} from './equipment.js'
 export const flags = (list) => list.filter(Boolean).length
-export const categories=['교복','브로치','장화']
-export const rarities=['일반','희귀','영웅','전설']
-export const origins=['새내기','바람꽃','복사꽃','물거품','단풍잎','반딧불','눈송이','황금빛','잿불','별바다']
 export const remainingSP=availableSP
 export function learn(p,i){
   const skills=p.travel.skills[p.student]
@@ -17,35 +15,7 @@ export function learn(p,i){
 export function respec(p){
   p.travel.skills[p.student].fill(0)
 }
-export const gearName=item=>origins[item.region]+' '+categories[item.slot]
-export const gearValue=item=>item?(item.region+1+2*item.rarity):0
-export const gearDesc=item=>['최대 체력 +'+gearValue(item)*12,'치명타 확률 +'+gearValue(item)+'%','이동 속도 +'+gearValue(item)*2+'%'][item.slot]
-export const gearPrice=item=>10+gearValue(item)*6
-export function gearDrop(p,z,rare=0,rand=Math.random,slot=pick([0,1,2],rand)){
-  const dice=rand()
-  const item={slot,region:z,rarity:Math.max(rare,dice<.025?3:dice<.13?2:dice<.47?1:0)}
-  const {equipped,bag}=p.travel
-  if(!equipped[slot])equipped[slot]=item
-  else if(bag.length<36)bag.push(item)
-  else {p.gold+=gearPrice(item);return gearName(item)+' 자동 판매 · +'+gearPrice(item)+' 골드'}
-  return rarities[item.rarity]+' · '+gearName(item)+(equipped[slot]===item?' 장착':' 획득')
-}
-export function handleGear(p,i,equip){
-  const {equipped,bag}=p.travel
-  if(!bag[i])return false
-  const [item]=bag.splice(i,1)
-  if(equip){
-    const prev=equipped[item.slot]
-    equipped[item.slot]=item
-    if(prev)bag.splice(i,0,prev)
-  }else p.gold+=gearPrice(item)
-  return true
-}
 export const fishNames=['잉크 붕어','구름 송사리','복숭아 잉어','유리 해마','단풍 금붕어','달빛 가오리','수정 빙어','황금 메기','용암장어']
-function validItem(i){
-  return i&&[0,1,2].includes(i.slot)&&rarities[i.rarity]&&origins[i.region]&&Number.isInteger(i.rarity)&&Number.isInteger(i.region)
-    ?{slot:i.slot,region:i.region,rarity:i.rarity}:null
-}
 const bound=(n,max=999999,def=0)=>Number.isFinite(n)&&n>=0&&n<=max?n:def
 const integer=(n,max,def=0)=>Number.isInteger(n)?bound(n,max,def):def
 const list=(n,fn)=>Array.from({length:n},(_,i)=>fn(i))
@@ -65,7 +35,6 @@ export function travelData(data,p){
   })
   const runes=list(6,i=>t.finale===2?integer(t.runes?.[i],3):0)
   const socket=Array.isArray(t.socket)?[...new Set(t.socket.filter(i=>Number.isInteger(i)&&runes[i]))].slice(0,2):[]
-  const bag=Array.isArray(t.bag)?t.bag.slice(0,36).map(validItem).filter(Boolean):[]
   const time=bound(t.time,1e10)
   const gathered={}
   for(const [k,v] of Object.entries(t.gathered||{})){
@@ -93,7 +62,7 @@ export function travelData(data,p){
     escort:!progress[1]&&t.escort===true,
     boxes,gathered,book:list(24,i=>integer(t.book?.[i])),
     caught:list(9,i=>integer(t.caught?.[i])),fish:integer(t.fish),food:bound(t.food,900),
-    bag,equipped:list(3,i=>t.equipped?.[i]?.slot===i?validItem(t.equipped[i]):null),
+    ...equipmentData(t),
     finale:integer(t.finale,2),timesWon:integer(t.timesWon),
     favors:list(9,i=>integer(t.favors?.[i],2)),
     side:integer(t.side,8),post:integer(t.post,7),cubs:integer(t.cubs,7),rescued:integer(t.rescued,3),

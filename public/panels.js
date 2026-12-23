@@ -1,3 +1,4 @@
+import {wardrobe,shopTitles} from './wardrobe.js'
 import {library} from './reader.js'
 import {roster,career,unlockedSkills} from './career-panel.js'
 import { art } from './art.js'
@@ -22,6 +23,7 @@ const choices = (entry) => {
     ${['A', 'B'].map((l) => `<button class="choice" data-act="choose-${l}"><strong>${text(e['option' + l])}</strong><small>${gifts[e['gift' + l]]}</small></button>`).join('')}`
 }
 export const titles = {
+  ...shopTitles,
   ...worldTitles,
   student: '학생 교대',
   career:'전직과 수련',
@@ -41,7 +43,8 @@ export const titles = {
   lost: '실습 실패',
   confirm: '실습 변경',
 }
-export function panelHTML(kind, b, prefs, director, logs, toStage, shelf) {
+export function panelHTML(kind, b, prefs, director, logs, toStage, {shelf, trade}={}) {
+  if(shopTitles[kind])return wardrobe(kind,b,trade)
   const world=worldPanel(kind,b)
   if(world!==undefined)return world
   const spells = b.student.skills,

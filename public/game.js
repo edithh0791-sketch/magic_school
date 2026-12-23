@@ -241,7 +241,7 @@ export class Battle {
       attack: 0,
       awake: 0,
       cd: Array(9).fill(0),
-      fury:0,song:0,wardWait:0,medicine:0,
+      fury:0,song:0,wardWait:0,medicine:0,tidalHeal:0,
       shot: 0,
     }
     this.pet = null
@@ -317,7 +317,8 @@ export class Battle {
   }
   get stars(){return stars(this.profile)}
   rune(i){return runeRank(this.profile,i)}
-  get awakeningTime(){return 8+this.stars[5]*.4}
+  get badge(){return this.profile.travel.badge}
+  get awakeningTime(){return 8+this.stars[5]*.4+(this.badge===9?1.5:0)}
   get tideChoices(){return this.profile.travel.tide.choices}
   get decisions(){return this.profile.travel.decisions}
   get passive(){return discipline(this.profile)?.passive}
@@ -365,15 +366,15 @@ export class Battle {
     this.notify('save')
   }
   get mpMax() {
-    return 150 + this.stars[2]*8 + 50 * this.count('mana')
+    return 150 + this.stars[2]*8+(this.badge===3?20:0) + 50 * this.count('mana')
   }
   get critChance(){
-    return 0.14+this.stars[4]*.01+(this.decisions[1]===2?.07:0)+this.gear(1)/100+(this.passive==='crit'?.12:0)+(this.hero.fury?.45:0)
+    return Math.min(1,0.14+this.stars[4]*.01+(this.decisions[1]===2?.07:0)+this.gear(1)/100+(this.passive==='crit'?.12:0)+(this.hero.fury?.45:0))
   }
   get power() {
     return (
       (1 + 0.065 * (this.profile.level - 1) + 0.09 * this.profile.wand) *
-      (1 + (this.tideChoices[1]===2?.1:0) + (this.decisions[2]===2?.08:0) + (this.passive==='power'?.12:0)+0.25 * this.count('power') + (this.profile.travel.food>0?.15:0)) *
+      (1 + (this.badge===11?.12:0) + (this.tideChoices[1]===2?.1:0) + (this.decisions[2]===2?.08:0) + (this.passive==='power'?.12:0)+0.25 * this.count('power') + (this.profile.travel.food>0?.15:0)) *
       (this.hero.awake > 0 ? 1.6 : 1)
     )
   }
@@ -539,7 +540,7 @@ export class Battle {
   }
   reward(gold, crystals, xp) {
     const p = this.profile
-    xp=Math.round(xp*(1+.12*this.rune(3)))
+    xp=Math.round(xp*(1+.12*this.rune(3)+(this.badge===0?.12:0)))
     this.gold += gold
     this.crystals += crystals
     this.exp += xp
@@ -610,7 +611,7 @@ export class Battle {
       amount*=1-.18*this.rune(0)
       this.burst(h,'#93ecfa',145,'shock')
     }
-    const dmg = Math.round(amount * (1-.02*this.stars[3]) * (this.tideChoices[1]===1?.9:1) * (this.decisions[1]===1?.92:1) * 0.7 ** this.count('guard'))
+    const dmg = Math.round(amount * (this.badge===6?.9:1) * (1-.02*this.stars[3]) * (this.tideChoices[1]===1?.9:1) * (this.decisions[1]===1?.92:1) * 0.7 ** this.count('guard'))
     h.hp = Math.max(0, h.hp - dmg)
     this.float(h, '−' + dmg, '#ff807c', true)
     h.invincible = 0.55
@@ -630,7 +631,7 @@ export class Battle {
     const crit = this.rand() < this.critChance
     if(e.rival!==undefined)trialAction(this,'hit')
     const frostBonus=e.freeze>0&&this.hero.student===0&&attuned(this.profile)?1.3:1
-    const amount = Math.round(damage * frostBonus*trialFactor(e)*this.power * (crit ? (this.passive==='crush'?1.95:1.6)+.12*this.rune(5) : 1))
+    const amount = Math.round(damage * frostBonus*trialFactor(e)*this.power * (crit ? (this.passive==='crush'?1.95:1.6)+.12*this.rune(5)+(this.badge===8?.25:0) : 1))
     e.hp = Math.max(0, e.hp - amount)
     e.flash = 0.13
     if (!e.boss && !e.charge) {
@@ -643,13 +644,13 @@ export class Battle {
     this.best = Math.max(this.best, this.combo)
     this.profile.best = Math.max(this.profile.best, this.best)
     const h = this.hero
-    if (!h.awake) h.energy = Math.min(100, h.energy + (this.tideChoices[0]===1?6:5))
+    if (!h.awake) h.energy = Math.min(100, h.energy + (this.badge===5?2:0) + (this.tideChoices[0]===1?6:5))
     this.float(e, String(amount), crit ? '#ffdf43' : '#fff', crit)
     this.burst({ x: e.x, y: e.y - e.size * 0.42 }, ice ? '#a6faff' : '#fff2a3', 24)
     this.notify('hit')
     if (e.hp === 0) {
       this.kills++
-      const gold = (e.boss ? 95 : 9) + Math.floor(this.rand() * 10)
+      const gold = Math.round(((e.boss ? 95 : 9) + Math.floor(this.rand() * 10))*(this.badge===7?1.2:1))
       const gems = e.type < 0 || this.rand() < 0.15 ? 1 : 0
       if(this.field)this.field.defeated(e)
       this.reward(gold, gems, e.boss ? 80 : 20)
@@ -660,6 +661,7 @@ export class Battle {
     }
   }
   heal(fraction) {
+    if(this.badge===2)fraction*=1.2
     if(this.passive==='heal')fraction*=1.35
     if(this.passive==='restore')this.hero.mp=Math.min(this.mpMax,this.hero.mp+15)
     const h = this.hero,
@@ -737,6 +739,7 @@ export class Battle {
     h.cd[i] = s.cd * (i===5&&this.tideChoices[0]===2?.8:1) * (i === 0 ? (h.awake ? 0.52 : 1) : i === 6 ? 1 : 0.75 ** this.count('swift')) * (i===3?1-rank*.09:1)
     if(i===0&&this.passive==='rapid')h.cd[0]*=.84
     if([1,2,7,8].includes(i)&&this.passive==='swift')h.cd[i]*=.88
+    if(i>=7&&this.badge===4)h.cd[i]*=.9
     if(i===7)h.cd[i]*=1-.08*this.rune(1)
     if(i===5)h.cd[1]=Math.max(0,h.cd[1]-this.rune(4)*.7)
     h.mp -= s.mp
@@ -858,6 +861,7 @@ export class Battle {
           : this.destination
             ? angle(h, this.destination)
             : target ? angle(target, h) : h.face===1?0:Math.PI
+      if(this.badge===10&&h.tidalHeal<=0&&h.hp<this.hpMax){h.tidalHeal=8;this.heal(.05)}
       h.dash = 0.17
       h.dashDir = dir
       h.face = Math.cos(dir) < 0 ? -1 : 1
@@ -1088,7 +1092,7 @@ export class Battle {
     if (this.state === 'ready') return
     dec(this, dt, 'comboTimer')
     if (!this.comboTimer) this.combo = 0
-    dec(h,dt,'wardWait','medicine')
+    dec(h,dt,'wardWait','medicine','tidalHeal')
     if(this.rune(2)&&h.hp<this.hpMax*.35&&h.medicine<=0&&h.hp>0){
       h.medicine=25
       this.heal(this.rune(2)*.09)
@@ -1096,7 +1100,7 @@ export class Battle {
     if(h.song)h.hp=Math.min(this.hpMax,h.hp+dt*this.hpMax*.042)
     dec(h, dt, 'haste','fury','song', 'counter', 'invincible', 'attack', 'flash', 'awake')
     h.cd = h.cd.map((t) => timeDown(t, dt))
-    h.mp = Math.min(this.mpMax, h.mp + dt * (this.decisions[2]===1?1.25:1) * (this.passive==='mana'?1.6:1) * (this.event?.element === 'lunar' ? 15 : 7.5))
+    h.mp = Math.min(this.mpMax, h.mp + dt * (this.badge===3?1.15:1) * (this.decisions[2]===1?1.25:1) * (this.passive==='mana'?1.6:1) * (this.event?.element === 'lunar' ? 15 : 7.5))
     const old={x:h.x,y:h.y}
     if (!this.field&&this.destination && distance(h, this.destination) < 8) this.destination = null
     h.move = !!(input.x || input.y || this.destination)
@@ -1114,7 +1118,7 @@ export class Battle {
       h.dash = timeDown(h.dash, dt)
     } else if (h.move) {
       const a = this.destination ? angle(h, this.destination) : Math.atan2(input.y, input.x)
-      const step = dt*(this.field?this.field.speed:246)*(1+this.gear(2)*.02+(this.decisions[0]===2?.08:0))*(h.haste?1.45:1)
+      const step = dt*(this.field?this.field.speed:246)*(1+this.gear(2)*.02+(this.badge===1?.12:0)+(this.decisions[0]===2?.08:0))*(h.haste?1.45:1)
       advance(h, a, this.destination ? Math.min(distance(h,this.destination),step) : step)
       h.walk += dt * 15
       if (Math.abs(Math.cos(a)) > 0.01 && !h.attack) h.face = Math.cos(a) > 0 ? 1 : -1

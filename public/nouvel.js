@@ -167,7 +167,7 @@ export class Nouvel extends Expedition{
         b.burst(o,'#fff1a5',90,'loot')
         b.reward(125+z*6,1,55)
         this.hint('달진주 3개 · 강화 결정 1개')
-        this.say(gearDrop(b.profile,z?Math.min(9,5+z):7,1,b.rand))
+        this.say(gearDrop(b.profile,z?Math.min(10,5+z):7,1,b.rand))
         break
       case 'task':this.runTask(o);break
       default:this.open(o.kind,o)
@@ -318,7 +318,7 @@ export class Nouvel extends Expedition{
     if(!e.boss){
       if(!e.raid)e.respawn=this.t.time+42+b.rand()*22
       if(e.rare||b.rand()<.16){s.pearls++;this.say('달진주 +1')}
-      if(e.rare||b.rand()<.086)this.say(gearDrop(b.profile,Math.min(9,z+5),1,b.rand))
+      if(e.rare||b.rand()<.086)this.say(gearDrop(b.profile,Math.min(10,z+5),1,b.rand))
       if(e.raid&&this.siege&&!this.siege.enemies.some(other=>other.hp>0)){
         const {center}=this.siege
         this.interrupt()
@@ -332,7 +332,7 @@ export class Nouvel extends Expedition{
     b.hero.mp=b.mpMax
     b.hero.invincible=1
     s.pearls+=e.final?12:4
-    this.say(gearDrop(b.profile,9,e.final?3:2,b.rand))
+    this.say(gearDrop(b.profile,e.final||z>=5?10:9,e.final?3:2,b.rand))
     if(e.final){
       s.victories++
       if(!s.fin)s.fin=1

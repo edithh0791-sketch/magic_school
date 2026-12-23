@@ -1,9 +1,9 @@
 import {starPanel,pearlShop} from './constellation.js'
 import {oceanTitles,oceanPanel} from './nouvel-panel.js'
 import {memoryFor,memories} from './heirlooms.js'
-import {button as btn,row,icon,money} from './ui.js'
+import {button as btn,row,icon} from './ui.js'
 import {materials,materialNames,regions,zoneOrder,dist,notes,wildlife,bossNames,clockText,W,H} from './atlas.js'
-import {flags,rarities,categories,gearName,gearDesc,gearPrice,fishNames} from './progress.js'
+import {flags,fishNames} from './progress.js'
 import {locations,tactics} from './events.js'
 import {activity,talk,friends,thankYou} from './resident-panel.js'
 import {villagers} from './residents.js'
@@ -15,7 +15,7 @@ export const worldTitles={
   ...oceanTitles,crossing:'항해 준비',
   memory:'학생 외전',trial:'기억의 시련',heirloom:'소중한 기념품',activity:'마을 이야기',resident:'마을 주민',friendship:'새로운 친구',prologue:'소리가 사라진 아침',faculty:'오르 교수의 연구실',journey:'별의 악보',chapter:'전이석의 기억',
   map:'아스텔 전도',challenge:'지역 수호자',seal:'되찾은 음표',rift:'월식의 틈',finale:'월식의 노래',
-  graduation:'아스텔 졸업식',equipment:'장비 보관함',guide:'마물과 물고기',hall:'별빛 기숙사',jobs:'교내 의뢰',
+  graduation:'아스텔 졸업식',guide:'마물과 물고기',hall:'별빛 기숙사',jobs:'교내 의뢰',
   fishing:'낚시터',portal:'실습 던전',rest:'기숙사',rescue:'학원으로 귀환',return:'필드로 돌아가기',
   controls:'모험 안내',record:'모험 기록',notes:'작은 연주회'
 }
@@ -58,9 +58,6 @@ function map(f){
     ${t.finale===2?btn('누벨행 잠수정 찾기','walk-ferry',true):''}
     </aside></div>`
 }
-function gear(item){
-  return `<div><strong class="r${item.rarity}">${gearName(item)}</strong><small>${rarities[item.rarity]} · ${gearDesc(item)}</small></div>`
-}
 export function worldPanel(kind,b){
   const f=b.field,p=b.profile,t=p.travel,o=f?.current,z=o?.region,r=regions[z]
   if(f?.ocean){
@@ -102,14 +99,6 @@ export function worldPanel(kind,b){
     case 'resident':return talk(f)
     case 'activity':return activity(f)
     case 'friendship':return thankYou(f)
-    case 'equipment':
-      return `${money(p.gold,p.crystals)}
-        <h3>착용 중</h3>
-        ${t.equipped.map((item,i)=>`<div class="line">${icon([8,4,0][i])}${item?gear(item):'<div><strong>'+categories[i]+'</strong><small>비어 있음</small></div>'}</div>`).join('')}
-        ${row('보관 장비',t.bag.length+' / 36')}
-        <small>상자와 마물에서 장비를 얻을 수 있어요. 빈 부위에는 자동으로 장착해요. 보관함이 가득 차면 새로 얻는 장비는 골드로 교환돼요.</small>
-        ${t.bag.map((item,i)=>`<div class="line">${gear(item)}${btn('장착','equip-'+i,true)}${btn(gearPrice(item)+' G 판매','sell-'+i)}</div>`).join('')}
-        ${btn('가방으로','bag')}`
     case 'guide':
       return `<h3>마을의 친구들 · ${t.favors.filter(n=>n===2).length} / 8</h3><small>지역마다 전이석 동쪽에서 주민과 대화해 부탁을 들어주세요.</small>${friends(t)}${row('야생 마물',flags(t.book)+' / 24')}
         <div class="compendium">${wildlife.map(([name,tactic,size,line],i)=>{

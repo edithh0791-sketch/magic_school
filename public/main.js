@@ -1,3 +1,4 @@
+import {liquidate,outfit,temper,tailor,setBadge} from './equipment.js'
 import {advanceSong,showSong,keys as pianoKeys,startSong,oceanGame} from './tidal-games.js'
 import {preloadOcean} from './art.js'
 import {engrave,socket,stars,study} from './constellation.js'
@@ -54,6 +55,7 @@ let expedition=new Expedition(b)
 const academyMap=expedition.map
 let oceanMap
 const reader=new Reader(profile)
+let trade
 let modal = '',
   nextStage = 0,
   logs = [],
@@ -419,7 +421,7 @@ function open(kind) {
   panel.dataset.page=kind
   if(kind==='library')reader.shelf??=shelve(profile.travel.chapters.at(-1))
   if(kind==='map'&&!Number.isInteger(expedition.selection))expedition.selection=expedition.z
-  panel.innerHTML = kind==='story'?reader.html():`<header><h2 id="heading">${titles[kind]}</h2>${locked ? '' : '<button class="close" data-act="close" aria-label="닫기">×</button>'}</header><div class="content">${['saves','restore'].includes(kind)?saves.html(kind,profile):panelHTML(kind, b, prefs, director, logs, nextStage, reader.shelf)}</div>`
+  panel.innerHTML = kind==='story'?reader.html():`<header><h2 id="heading">${titles[kind]}</h2>${locked ? '' : '<button class="close" data-act="close" aria-label="닫기">×</button>'}</header><div class="content">${['saves','restore'].includes(kind)?saves.html(kind,profile):panelHTML(kind, b, prefs, director, logs, nextStage, {shelf:reader.shelf,trade})}</div>`
   if(kind==='map'&&expedition.ocean)setText($('heading'),'누벨 해저 지도')
   if(kind==='journey'&&expedition.ocean)setText($('heading'),'내일을 빌린 왕국')
   if(kind==='guide'&&expedition.ocean)setText($('heading'),'바다 마물과 항해 수첩')
@@ -954,9 +956,45 @@ function worldAction(verb,key){
       if(learn(profile,i)){sound.play('pickup');refresh()}
       break
     case 'respec':respec(profile);refresh();break
-    case 'equip':case 'sell':
-      if(handleGear(profile,i,verb==='equip')){
+    case 'outfit':
+      if(outfit(profile)){sound.play('pickup');refresh()}
+      break
+    case 'equip':
+      if(handleGear(profile,i,true)){
         b.hero.hp=Math.min(b.hero.hp,b.hpMax)
+        refresh()
+      }
+      break
+    case 'sewing':case 'offer':case 'upgrade':
+      trade=key
+      open(verb)
+      break
+    case 'confirmtrade':
+      if(modal==='offer'&&(trade==='all'?liquidate(profile):handleGear(profile,Number(trade),false))){
+        trade=null
+        save()
+        sound.play('pickup')
+        open('equipment')
+      }
+      break
+    case 'temper':
+      if(modal==='upgrade'&&b.field&&!f.fighting&&temper(profile,Number(trade))){
+        trade=null
+        save()
+        sound.play('level')
+        open('equipment')
+      }
+      break
+    case 'tailor':
+      if(modal==='sewing'&&b.field&&!f.fighting&&tailor(profile,i)){
+        sound.play('pickup')
+        refresh()
+      }
+      break
+    case 'badge':
+      if(b.field&&!f.fighting&&setBadge(profile,i)){
+        b.hero.mp=Math.min(b.hero.mp,b.mpMax)
+        sound.play('tone',4)
         refresh()
       }
       break

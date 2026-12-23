@@ -1721,3 +1721,36 @@ h2::after {
   .content .shelves button.action{font-size:.93em;word-break:keep-all}
   .content .shelves{gap:.24em}
 }
+#panel[data-page=equipment]{width:min(39em,94vw)}
+#panel[data-page=patterns]{width:min(51em,94vw)}
+.garb{flex-shrink:0;display:block;aspect-ratio:1;width:3.7em;background-repeat:no-repeat;background-size:400% 300%;filter:drop-shadow(0 .12em .18em #0a183b80)}
+.garb1{background-image:url(art/garb1.webp)}
+.garb2{background-image:url(art/garb2.webp)}
+.garb3{background-image:url(art/garb3.webp)}
+.garb.empty{display:grid;place-items:center;color:#bdcef4;border:1px dashed #aac6ff88;border-radius:.7em}
+.line.garment{gap:.8em}
+.line .tradeActions{flex:0;display:flex;gap:.5em}
+.garment .better{color:#89ffaf}
+.garment .worse{color:#ffabae}
+.tailorGrid{display:grid;gap:.75em;grid-template-columns:repeat(3,minmax(0,1fr))}
+.tailorGrid .record{padding:.97em;border:1px solid #b0cff74a;display:flex;flex-direction:column;text-align:center}
+.tailorGrid .record.active{border-color:var(--dye);box-shadow:inset 0 0 1.45em #ffdf8345}
+.tailorGrid h3{color:var(--dye);padding:.17em 0}
+.tailorGrid .pieces{display:flex;align-items:center;justify-content:space-evenly;gap:.15em}
+.tailorGrid .pieces small{color:inherit;font-size:.73em}
+.tailorGrid .unseen{filter:grayscale(.8);opacity:.52}
+.tailorGrid .garb{width:clamp(32px,6.8vw,3.65em);margin:auto}
+.tailorGrid .record p{font-size:.84em;flex:1;margin:.55em auto}
+.tailorGrid .record button.action{font-size:.88em}
+@media(max-width:750px){.tailorGrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:510px){
+ .line.garment{gap:.5em}
+ .line.garment .garb{width:3.2em}
+ .line .tradeActions{flex-direction:column}
+ .line .tradeActions button.action{padding:.44em .8em}
+ .tailorGrid .record{padding:.55em}
+ .tailorGrid .record h3{font-size:1em}
+ .tailorGrid .pieces{gap:0}
+ .tailorGrid .pieces small{font-size:.67em}
+}
+@media(max-width:350px){.tailorGrid{grid-template-columns:1fr}}

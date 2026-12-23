@@ -1,3 +1,4 @@
+import {badges} from './equipment.js'
 import { art, oval, star, glow, seal, item, familiar, PI, TAU } from './art.js'
 import { elements, locations, seeded } from './events.js'
 import { clamp,students } from './game.js'
@@ -90,12 +91,12 @@ function heroSprite(c, h, t) {
   c.drawImage(art[sheet], ...r, -w * (frame === 0 ? 0.56 : 0.51), -height, w, height)
   c.restore()
 }
-function drawHero(c, h, t) {
+function drawHero(c, h, t, badge) {
   shadow(c, h.x, h.y, 64)
   c.save()
   c.translate(h.x, h.y)
   c.scale(1, 0.435)
-  const color = h.awake ? '#ffbd28' : '#28eaff'
+  const color = h.awake ? '#ffbd28' : badges[badge]?.[2]||'#28eaff'
   c.shadowColor = color
   c.shadowBlur = 8
   oval(c, 0, 0, 59, 59, color + '4d', color, 4)
@@ -525,7 +526,7 @@ export class Renderer {
     const hover = cursor && this.enemyAt(b, cursor)
     for (const a of actors) {
       if(b.field){
-        if(a===b.hero)drawHero(c,a,t)
+        if(a===b.hero)drawHero(c,a,t,b.badge)
         else if(a.wild!==undefined)drawEnemy(c,a,t,b.event,a===hover,a===b.target)
         else this.landscape.actor(c,b.field,a,reduce?0:t)
         continue
@@ -534,7 +535,7 @@ export class Renderer {
       c.translate(a.x, a.y)
       c.scale(unit / sx, unit / sy)
       c.translate(-a.x, -a.y)
-      if (a === b.hero) drawHero(c, a, t)
+      if (a === b.hero) drawHero(c, a, t, b.badge)
       else if (campus) drawPoint(c, a, t, b.near === a || b.pending === a)
       else drawEnemy(c, a, t, b.event, a === hover, a === b.target)
       c.restore()
