@@ -1,3 +1,4 @@
+import {prepareEnemy,recordWin,barrierHit,challengeStep,wardFactor,perfectDodge} from './combat-rules.js'
 import {stars,runeRank} from './constellation.js'
 import {attuned,trialAction,trialFactor} from './heirlooms.js'
 import {classId,newStudents,skillAt,jobLabel,discipline} from './classes.js'
@@ -317,6 +318,7 @@ export class Battle {
   }
   get stars(){return stars(this.profile)}
   rune(i){return runeRank(this.profile,i)}
+  get difficulty(){return this.profile.travel.difficulty}
   get badge(){return this.profile.travel.badge}
   get awakeningTime(){return 8+this.stars[5]*.4+(this.badge===9?1.5:0)}
   get tideChoices(){return this.profile.travel.tide.choices}
@@ -369,11 +371,11 @@ export class Battle {
     return 150 + this.stars[2]*8+(this.badge===3?20:0) + 50 * this.count('mana')
   }
   get critChance(){
-    return Math.min(1,0.14+this.stars[4]*.01+(this.decisions[1]===2?.07:0)+this.gear(1)/100+(this.passive==='crit'?.12:0)+(this.hero.fury?.45:0))
+    return Math.min(1,(this.hero.focus?.15:0)+0.14+this.stars[4]*.01+(this.decisions[1]===2?.07:0)+this.gear(1)/100+(this.passive==='crit'?.12:0)+(this.hero.fury?.45:0))
   }
   get power() {
     return (
-      (1 + 0.065 * (this.profile.level - 1) + 0.09 * this.profile.wand) *
+      (this.difficulty===0?1.25:1) * (1 + 0.065 * (this.profile.level - 1) + 0.09 * this.profile.wand) *
       (1 + (this.badge===11?.12:0) + (this.tideChoices[1]===2?.1:0) + (this.decisions[2]===2?.08:0) + (this.passive==='power'?.12:0)+0.25 * this.count('power') + (this.profile.travel.food>0?.15:0)) *
       (this.hero.awake > 0 ? 1.6 : 1)
     )
@@ -421,6 +423,7 @@ export class Battle {
       invincible: 0,
       awake: 0,
       counter: 0,
+      grace:0,focus:0,
     })
     h.cd.fill(0)
     h.mp = Math.min(this.mpMax, h.mp + 45)
@@ -466,7 +469,7 @@ export class Battle {
           : bestiary[type]
       const hp = Math.round(base * (boss ? 3.3 : 2.05) * (1 + 0.47 * this.stage + 0.07 * (wave - 1)))
       const [x, y] = pts[i]
-      return {
+      return prepareEnemy(this,{
         type,
         name,
         x,
@@ -491,7 +494,7 @@ export class Battle {
         knock: 0,
         turn: 0,
         phase: false,
-      }
+      })
     })
     this.total = this.enemies.length
   }
@@ -596,6 +599,7 @@ export class Battle {
   hurt(amount) {
     const h = this.hero
     if (this.state !== 'battle') return
+    if(perfectDodge(this))return
     if (h.counter > 0) {
       h.counter = 0
       trialAction(this,'counter')
@@ -611,7 +615,10 @@ export class Battle {
       amount*=1-.18*this.rune(0)
       this.burst(h,'#93ecfa',145,'shock')
     }
-    const dmg = Math.round(amount * (this.badge===6?.9:1) * (1-.02*this.stars[3]) * (this.tideChoices[1]===1?.9:1) * (this.decisions[1]===1?.92:1) * 0.7 ** this.count('guard'))
+    const difficultyFactor=[.55,1,1.32][this.difficulty]
+    const dmg = Math.round(amount * difficultyFactor * (this.badge===6?.9:1) * (1-.02*this.stars[3]) * (this.tideChoices[1]===1?.9:1) * (this.decisions[1]===1?.92:1) * 0.7 ** this.count('guard'))
+    const boss=this.enemies.find(e=>e.cup&&e.hp>0)
+    if(boss&&dmg>0)boss.cup.hits++
     h.hp = Math.max(0, h.hp - dmg)
     this.float(h, '−' + dmg, '#ff807c', true)
     h.invincible = 0.55
@@ -631,8 +638,9 @@ export class Battle {
     const crit = this.rand() < this.critChance
     if(e.rival!==undefined)trialAction(this,'hit')
     const frostBonus=e.freeze>0&&this.hero.student===0&&attuned(this.profile)?1.3:1
-    const amount = Math.round(damage * frostBonus*trialFactor(e)*this.power * (crit ? (this.passive==='crush'?1.95:1.6)+.12*this.rune(5)+(this.badge===8?.25:0) : 1))
+    const amount = Math.round(damage * frostBonus*trialFactor(e)*wardFactor(e)*this.power * (crit ? (this.passive==='crush'?1.95:1.6)+.12*this.rune(5)+(this.badge===8?.25:0) : 1))
     e.hp = Math.max(0, e.hp - amount)
+    if(e.hp>0)barrierHit(this,e)
     e.flash = 0.13
     if (!e.boss && !e.charge) {
       e.knock = 0.085
@@ -650,10 +658,12 @@ export class Battle {
     this.notify('hit')
     if (e.hp === 0) {
       this.kills++
-      const gold = Math.round(((e.boss ? 95 : 9) + Math.floor(this.rand() * 10))*(this.badge===7?1.2:1))
+      const bonus=this.difficulty===2?1.35:1
+      const gold = Math.round(bonus*((e.boss ? 95 : 9) + Math.floor(this.rand() * 10))*(this.badge===7?1.2:1))
       const gems = e.type < 0 || this.rand() < 0.15 ? 1 : 0
+      if(e.cup)recordWin(this,e)
       if(this.field)this.field.defeated(e)
-      this.reward(gold, gems, e.boss ? 80 : 20)
+      this.reward(gold, gems, (e.boss ? 80 : 20)*bonus)
       this.burst(e, '#fff4aa', e.size, 'loot')
       this.notify('kill', { name: e.name, gold, gems })
       if (this.target === e) this.target = null
@@ -862,6 +872,7 @@ export class Battle {
             ? angle(h, this.destination)
             : target ? angle(target, h) : h.face===1?0:Math.PI
       if(this.badge===10&&h.tidalHeal<=0&&h.hp<this.hpMax){h.tidalHeal=8;this.heal(.05)}
+      h.grace=.22
       h.dash = 0.17
       h.dashDir = dir
       h.face = Math.cos(dir) < 0 ? -1 : 1
@@ -879,12 +890,14 @@ export class Battle {
     const h = this.hero
     dec(e, dt, 'flash', 'freeze', 'stun', 'knock')
     if (e.knock) advance(e, e.knockDir, dt * 110)
-    if (e.freeze || e.stun || e.hp <= 0) return
+    if(e.hp<=0||challengeStep(this,e,dt)||e.freeze||e.stun)return
     if (e.boss && !e.phase && e.hp < e.max / 2) {
       e.spell = null
       e.cd = 0.4
       e.freeze = 0
-      for (let i = 0; i < 6; i++) {
+      // Don't stack the mid-fight barrage on top of an unresolved regional pattern.
+      const casting=this.zones.some(z=>['shelter','beam','ring','lava'].includes(z.kind))
+      if(!casting)for (let i = 0; i < 6; i++) {
         const x = h.x + Math.cos(i * 2.4) * i * 68,
           y = h.y + Math.sin(i * 2.4) * i * 48
         this.zones.push({
@@ -1092,7 +1105,7 @@ export class Battle {
     if (this.state === 'ready') return
     dec(this, dt, 'comboTimer')
     if (!this.comboTimer) this.combo = 0
-    dec(h,dt,'wardWait','medicine','tidalHeal')
+    dec(h,dt,'grace','focus','wardWait','medicine','tidalHeal')
     if(this.rune(2)&&h.hp<this.hpMax*.35&&h.medicine<=0&&h.hp>0){
       h.medicine=25
       this.heal(this.rune(2)*.09)

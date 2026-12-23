@@ -122,6 +122,17 @@ function drawHero(c, h, t, badge) {
       star(c, h.x + Math.sin(i * 45 + t) * 65, h.y - ((43 * i + t * 100) % 155), 6, '#fffad9')
   }
   heroSprite(c, h, t)
+  if(h.focus>0){
+    c.save()
+    c.translate(h.x,h.y-57)
+    c.rotate(t*2.6)
+    for(let i=0;i<3;i++){
+      c.rotate(TAU/3)
+      star(c,61,0,10,'#86ffde')
+      star(c,53,-11,5,'#fff')
+    }
+    c.restore()
+  }
   if(h.song||h.haste){
     for(let i=0;i<4;i++){
       const a=t*3+i*1.57
@@ -191,6 +202,16 @@ function drawEnemy(c, e, t, event, hover, locked) {
   if (e.freeze) {
     oval(c, x, y - size * 0.43, size * 0.55, size * 0.63, '#77e2ff77', '#abfbff', 2)
     label(c, '빙결', x, y - size * 0.4, 17)
+  }
+  if(e.ward==='casting'){
+    const cy=y-size*.51,rad=size*.68
+    glow(c,x,cy,rad,'#a285ff6e')
+    seal(c,x,cy,rad,t*.9,'#f2c2ff')
+    for(let j=0;j<10;j++){
+      const a=j*TAU/10-t*.35
+      star(c,x+Math.cos(a)*rad,cy+Math.sin(a)*rad,13,j<e.needed?'#fff7a9':'#7352b2')
+    }
+    label(c,'결계　'+e.needed,x,cy,25,'#ffefa0','#431f6d')
   }
   if(e.stun>.5)label(c,'✦ ✦ ✦',x,y-size*.76,17,'#ffffad')
   if(type>=6&&!e.alert&&!hover&&!locked&&!e.rare)return

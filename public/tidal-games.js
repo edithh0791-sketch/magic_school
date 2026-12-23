@@ -36,14 +36,14 @@ export function startSong(a){
   a.playing=true
   a.score=0
   a.index=0
-  a.rate=Math.min(1.07,.72+a.attempt*.105)
-  a.window=Math.min(.5,.29+a.attempt*.083)
+  a.rate=a.assist?1.15:Math.min(1.07,.72+a.attempt*.105)
+  a.window=a.assist?.56:Math.min(.5,.29+a.attempt*.083)
   a.notice=''
 }
 function endIfFinished(a){
   if(a.index!==phrase.length)return
   a.playing=false
-  a.done=a.score>=8
+  a.done=a.score>=(a.assist?5:8)
   if(!a.done){
     a.attempt++
     a.notice='이번 연주 '+a.score+' / 12　·　다시 시작하면 조금 더 느려져요.'
@@ -97,7 +97,7 @@ export function gamePanel(a){
       ${btn('처음 배치로','reshuffle')}`
   }
   return `<h3>진주 극장　·　바닷속 왈츠</h3>
-    <small>물방울이 금빛 선에 닿을 때 아래 건반을 누르세요. 열두 음 중 여덟 음을 맞히면 성공해요.</small>
+    <small>물방울이 금빛 선에 닿을 때 아래 건반을 누르세요. 열두 음 중 ${a.assist?'다섯':'여덟'} 음을 맞히면 성공해요.</small>
     <div class="organ"><div class="track">
       <hr>${phrase.map((v,i)=>`<i data-note="${i}" class="tone${v}" style="left:${12.5+25*v}%"></i>`).join('')}
     </div>

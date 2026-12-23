@@ -1,3 +1,4 @@
+import {modePanel,modeButton,medalPanel} from './trial-panel.js'
 import {wardrobe,shopTitles} from './wardrobe.js'
 import {library} from './reader.js'
 import {roster,career,unlockedSkills} from './career-panel.js'
@@ -24,6 +25,7 @@ const choices = (entry) => {
 }
 export const titles = {
   ...shopTitles,
+  mode:'난이도와 전투 규칙',medals:'시련 훈장',
   ...worldTitles,
   student: '학생 교대',
   career:'전직과 수련',
@@ -66,6 +68,8 @@ export function panelHTML(kind, b, prefs, director, logs, toStage, {shelf, trade
           ? '전투 중에 다음 사건을 요청합니다.'
           : '로컬 사건만 생성합니다.'
   switch (kind) {
+    case 'mode':return modePanel(b)
+    case 'medals':return medalPanel(p.travel)
     case 'library':return library(p,shelf)
     case 'help':
       return `
@@ -81,6 +85,7 @@ export function panelHTML(kind, b, prefs, director, logs, toStage, {shelf, trade
       ${row('마법 일지 · 별의 서고 · 일시정지', 'J · L · Esc')}
       <p>적을 클릭하면 우선 조준해요. 빨간 공격 예고에서 빠르게 벗어나세요. 피해를 주면 별빛이 모여요.</p>
       <small>터치 화면에서는 왼쪽 조이스틱으로 움직이고 기술 아이콘을 누르세요. 메뉴를 열면 전투가 멈춰요.</small>
+      ${modeButton(b)}
       ${button('확인', 'close', true)}`
     case 'student':return roster(b)
     case 'career':return career(b)
@@ -102,6 +107,7 @@ export function panelHTML(kind, b, prefs, director, logs, toStage, {shelf, trade
       <div class="split">${button('취소', 'close')}${button('학교로 이동', 'campus', true)}</div>`
     case 'settings':
       return `
+      ${modeButton(b)}
       ${toggle('sound', '효과음', '공격과 회복, 아이템 획득 소리')}
       ${toggle('music', '배경 음악', '마법학교의 테마 연주')}
       ${toggle('shake', '화면 효과', '피격과 마법 폭발 시 화면 흔들림, 주변 입자')}

@@ -1,3 +1,4 @@
+import {trophyCount} from './combat-rules.js'
 import {availableSP,spentStars} from './constellation.js'
 import {oceanData} from './nouvel-atlas.js'
 import {chapterCount,isChapter,bookmark} from './chapters.js'
@@ -46,6 +47,11 @@ export function travelData(data,p){
   if(progress[6]<3&&!bound(t.timer,40))progress[6]=0
   return {
     stars,runes,socket,
+    difficulty:integer(t.difficulty,2,1),dodges:integer(t.dodges),
+    trophies:list(trophyCount,i=>{
+      const rank=integer(t.trophies?.[i]?.rank,3)
+      return {rank,ticks:rank?integer(t.trophies[i].ticks,1e8):0}
+    }),
     tide:oceanData(t.tide,t.finale===2),
     x:bound(t.x,W,home.x),y:bound(t.y,H,home.y),time,offset:bound(t.offset,1440),
     hp:bound(t.hp,10000),mp:bound(t.mp,300,150),energy:bound(t.energy,100),

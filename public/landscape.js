@@ -114,10 +114,10 @@ function drawProp(c,f,o,t,night){
   const {x,y,art,index,size,flip}=o,h=f.b.hero
   let behind=size>144&&y>h.y&&y-h.y<size+71&&Math.abs(h.x-x)<size*.42+35
   if(!behind&&size>144){
-    const test=f.guide||f.b.target
+    const test=f.guardian||f.guide||f.b.target
     behind=test&&y>test.y&&y-test.y<size+42&&Math.abs(test.x-x)<size*.45
   }
-  if(behind)c.globalAlpha=.34
+  if(behind)c.globalAlpha=f.guardian?.14:.34
   if(size>69)shadow(c,x,y,size*(art==='trees'?.28:.5))
   sprite(c,art,index,x,y,size,flip)
   if(art==='props'&&index===4){
@@ -139,9 +139,13 @@ export class Landscape{
   }
   begin(renderer,f,cursor,reduce){
     const {w,h,d,c}=renderer,b=f.b,hero=b.hero
-    const scale=clamp(Math.max(w/1580,h/1100),.43,1.6)
+    // Keep a ranged guardian and its warnings visible even on a narrow phone.
+    const portrait=w/h<.8
+    const scale=portrait?clamp(Math.max(w/945,h/2120),.32,1.35):clamp(Math.max(w/1580,h/1100),.43,1.6)
     const vw=w/scale,vh=h/scale
-    const left=clamp(hero.x-vw*.5,0,Math.max(0,W-vw))
+    const shift=portrait&&f.guardian?clamp((f.guardian.x-hero.x)*.43,-vw*.21,vw*.21):0
+    this.pan=(this.pan||0)*.83+shift*.17
+    const left=clamp(hero.x+this.pan-vw*.5,0,Math.max(0,W-vw))
     const top=clamp(hero.y-vh*(w<h?.54:.595),0,Math.max(0,H-vh))
     this.view={left,top,right:left+vw,bottom:top+vh,vw,vh,scale}
     this.night=clamp((Math.abs(f.date-720)-318)/145,0,1)

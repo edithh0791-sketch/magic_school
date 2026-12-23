@@ -1,3 +1,4 @@
+import {modeButton} from './trial-panel.js'
 import {W,H,zoneOrder,dist} from './atlas.js'
 import {districts,oceanCreatures,timetable} from './nouvel-atlas.js'
 import {gamePanel} from './tidal-games.js'
@@ -26,7 +27,7 @@ const instructions=[
   '서가 곳곳에서 동화책의 조각을 세 개 찾은 후 제본대에서 이야기를 순서대로 엮으세요.',
   '오르간 건반을 때에 맞춰 눌러 범고래의 첫 소절을 완성하세요.',
   '아기 고래를 깨워 푸른 등불과 길잡이 등불을 지나 별무덤에 데려다주세요. 도중에 역을 이용하면 처음부터 다시 인도해야 해요.',
-  '처음 샘을 밟으면 27초 동안 다음 물거품을 밟아야 해요. 물거품에 오를 때마다 달리기가 빨라지고 회피를 바로 쓸 수 있어요.',
+  '첫 샘에서 시작해 제한 시간 안에 물거품 네 곳을 통과하세요. 물거품에 오를 때마다 달리기가 빨라지고 회피를 바로 쓸 수 있어요.',
   '기찻길을 따라가며 세 역을 지키고, 열차를 습격하려는 마물을 물리치세요.',
   '거울을 돌려 빛이 지나갈 길을 만드세요. 잊힌 문장 한 줄이 드러날 거예요.'
 ]
@@ -92,7 +93,7 @@ export function oceanPanel(kind,f){
       const [name,hint]=tides[part]
       return `${guest(beast(final?24:d.boss),final?'잉크의 황제 미오':d.keeper,final?'계약을 둘러싼 잉크의 결계를 끊어 주세요.':s.stamps[z]?'이미 기록한 시각입니다. 다시 만나 달진주와 장비를 얻을 수 있어요.':timetable[z-1]+'의 기억을 되찾으세요.')}
         <div class="record"><small>특수 공격</small><h3>${name}</h3><p>${hint}</p></div>
-        ${btn(final?'잉크의 결계에 도전하기':'시각의 수호자에 도전하기','fight-'+(final?9:z),true)}`
+        ${btn(final?'잉크의 결계에 도전하기':'시각의 수호자에 도전하기','fight-'+(final?9:z),true)}${modeButton(b)}`
     }
     case 'stamp':{
       const i=f.lastSeal

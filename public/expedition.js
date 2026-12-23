@@ -1,3 +1,4 @@
+import {prepareEnemy,barrierActive} from './combat-rules.js'
 import {memoryTarget,trialInfo,winMemory} from './heirlooms.js'
 import {residentGoal,updateResident} from './residents.js'
 import {guardianMove} from './patterns.js'
@@ -147,6 +148,7 @@ export class Expedition {
       }
     }
     if(d<376||e.boss)this.cool=2
+    if(barrierActive(e))return true
     e.special-=dt
     if(e.special<=0&&!e.freeze&&!e.stun&&!e.charge&&!e.spell){
       this.special(e)
@@ -203,7 +205,7 @@ export class Expedition {
     this.cancel()
     this.b.zones=[];this.b.projectiles=[];this.b.devices=[];this.b.flowers=[]
     for(const enemy of this.b.enemies)if(enemy.alert)this.resetMob(enemy)
-    this.guardian=e
+    this.guardian=prepareEnemy(this.b,e)
     this.all.push(e)
     this.activeMobs()
     this.b.target=e
@@ -473,7 +475,7 @@ export class Expedition {
   }
   catchFish(value){
     if(this.current?.kind!=='fish'||!this.fishing||this.fishing.status!=='')return false
-    if(!Number.isFinite(value)||Math.abs(value-this.fishing.center)>.125){
+    if(!Number.isFinite(value)||Math.abs(value-this.fishing.center)>(this.b.difficulty===0?.23:.125)){
       this.fishing.status='miss'
       return false
     }

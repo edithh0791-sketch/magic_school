@@ -1,3 +1,4 @@
+import {modeButton} from './trial-panel.js'
 import {starPanel,pearlShop} from './constellation.js'
 import {oceanTitles,oceanPanel} from './nouvel-panel.js'
 import {memoryFor,memories} from './heirlooms.js'
@@ -86,7 +87,7 @@ export function worldPanel(kind,b){
         <div class="record"><small>기억의 결계</small><h3>${m.lesson}</h3><p>${m.hint}</p></div>
         <p>결계를 풀면 잠시 상대가 움직이지 못하고, 받는 피해가 커져요. 내 마나와 별빛도 가득 차요.</p>
         ${t.memories[p.student]<3?row('첫 승리 보상',m.prize):'<small>기념품은 이미 받았어요.</small>'}
-        ${btn('시련 시작','duel',true)}${btn('나중에 올게요','close')}`
+        ${modeButton(b)}${btn('시련 시작','duel',true)}${btn('나중에 올게요','close')}`
     }
     case 'heirloom':{
       const m=memoryFor(f)
@@ -155,7 +156,7 @@ export function worldPanel(kind,b){
       <p>${t.seals[z]?'다시 전투해 장비와 골드를 얻을 수 있어요.':'수호자의 마력을 잠재워 ‘'+notes[z-1]+'’ 음표를 되찾으세요.'} 체력이 절반 이하가 되면 공격이 빨라져요.</p>
       <div class="record"><strong>${patterns[z][0]}</strong><p>${patterns[z][1]}</p></div>
       <small>빨간 표시가 차오르기 전에 피하세요. 너무 멀리 벗어나면 전투가 끝나요.</small>
-      ${btn('수호자에 도전하기','fight-'+z,true)}`
+      ${btn('수호자에 도전하기','fight-'+z,true)}${modeButton(b)}`
     case 'seal':{
       const i=f.lastSeal
       return `${dialog(beast(regions[i].boss),bossNames[i],regions[i].line)}${score(t)}
@@ -173,7 +174,7 @@ export function worldPanel(kind,b){
       return `${dialog(beast(24),'월식의 노래 아리아',f.canFinish?'“모든 소리를 삼키면 더는 울음소리도 없을 줄 알았어.” 금빛 고리 아래 작은 눈물이 떨어집니다.':'하늘에서 희미한 노랫소리가 들려요. 여덟 음표와 실습 증표 세 개가 필요해요.')}
       ${row('흩어진 악보',flags(t.seals)+' / 8')}${row('실습 던전',flags(t.exams)+' / 3')}
       ${f.canFinish?'<small>'+patterns[9][1]+'</small>':''}
-      ${f.canFinish?btn('하늘고래에게 다가가기','fight-9',true):btn('악보 확인하기','journey',true)}`
+      ${f.canFinish?btn('하늘고래에게 다가가기','fight-9',true):btn('악보 확인하기','journey',true)}${modeButton(b)}`
     case 'finale':
       return `${dialog(beast(24),'하늘고래 아리아','“내가 흐느끼니까 너희가 노래를 불러 주는구나. 이제 다른 이의 목소리도 듣고 싶어.”')}
       <p>여덟 조각의 악보가 한 장으로 이어집니다. 산과 들에서 바람 소리와 작은 웃음소리가 쏟아져요.</p>
@@ -205,10 +206,10 @@ export function worldPanel(kind,b){
         ${villagers.map((v,z)=>v?`<div class="line"><div><strong>${v.title}</strong><small>${regions[z].name} · ${v.name}</small></div>${btn(t.favors[z]===2?'완료':t.favors[z]?'계속':'찾아가기','residentgo-'+z,false,t.favors[z]===2)}</div>`:'').join('')}
         ${btn('모험 기록','record')}`
     case 'fishing':{
-      const {center,status}=f.fishing
+      const {center,status}=f.fishing,margin=b.difficulty===0?.23:.125
       return `<h3>${r.name}의 낚시터</h3>
         <p>${!status?'바늘이 초록색 구간 안에 들어오면 당기세요.':status==='miss'?'앗, 놓쳤어요! 몇 번이고 다시 도전하세요.':fishNames[z]+' 한 마리를 낚았어요!'+(z===3&&t.visited[3]&&!t.seals[3]?' 편지도 함께 건졌어요.':'')}</p>
-        <div id="gauge"><div style="left:${(center-.125)*100}%"></div><i id="needle"></i></div>
+        <div id="gauge"><div style="left:${(center-margin)*100}%;width:${margin*200}%"></div><i id="needle"></i></div>
         ${btn(status?'다시 던지기':'당기기　[Space]',status?'recast':'reel',true)}
         ${row('잡은 생선',t.fish+'마리')}<small>기숙사에서 생선 요리를 만들 수 있어요.</small>
         ${btn('낚시 끝내기','close')}`

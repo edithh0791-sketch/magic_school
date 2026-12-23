@@ -1,3 +1,4 @@
+import {barrierActive,changeDifficulty} from './combat-rules.js'
 import {liquidate,outfit,temper,tailor,setBadge} from './equipment.js'
 import {advanceSong,showSong,keys as pianoKeys,startSong,oceanGame} from './tidal-games.js'
 import {preloadOcean} from './art.js'
@@ -55,7 +56,7 @@ let expedition=new Expedition(b)
 const academyMap=expedition.map
 let oceanMap
 const reader=new Reader(profile)
-let trade
+let trade,modeReturn='settings'
 let modal = '',
   nextStage = 0,
   logs = [],
@@ -228,8 +229,12 @@ function updateBoss(){
   const el=$('bossHP')
   el.hidden=!boss||b.state==='ready'
   if(boss){
-    el.querySelector('b').style.width=(boss.hp/boss.max*100)+'%'
-    setText(el.querySelector('span'),boss.name+'　'+Math.ceil(100*boss.hp/boss.max)+'%')
+    const ward=barrierActive(boss),weak=boss.vulnerable>0
+    el.classList.toggle('barrier',ward)
+    el.classList.toggle('broken',weak)
+    el.querySelector('b').style.width=(ward?boss.wardTime*20:boss.hp/boss.max*100)+'%'
+    setText(el.querySelector('span'),ward?'결계　'+boss.needed+'회 더 적중　'+boss.wardTime.toFixed(1)+'초':
+       (weak?'결계 파괴 · 피해 +30%':(boss.cup?'시련　':'')+boss.name)+'　'+Math.ceil(100*boss.hp/boss.max)+'%')
   }
 }
 const bar = $('hotbar')
@@ -410,6 +415,7 @@ function turn(verb,index){
   open(next)
 }
 function open(kind) {
+  if(kind==='mode'&&!['mode','medals'].includes(modal))modeReturn=modal||'settings'
   stopInputs()
   modal = kind
   $('veil').hidden = false
@@ -956,6 +962,16 @@ function worldAction(verb,key){
       if(learn(profile,i)){sound.play('pickup');refresh()}
       break
     case 'respec':respec(profile);refresh();break
+    case 'difficulty':
+      if(changeDifficulty(b,i)){
+        save()
+        sound.play('tone',i+1)
+        open(modeReturn)
+      }
+      break
+    case 'backmode':
+      open(modeReturn)
+      break
     case 'outfit':
       if(outfit(profile)){sound.play('pickup');refresh()}
       break

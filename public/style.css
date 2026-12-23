@@ -1754,3 +1754,11 @@ h2::after {
  .tailorGrid .pieces small{font-size:.67em}
 }
 @media(max-width:350px){.tailorGrid{grid-template-columns:1fr}}
+#bossHP.barrier{border-color:#ffeda7;background:#292148}
+#bossHP.barrier b{background:linear-gradient(#ffc5eb,#b661ed 38%,#5832a9)}
+#bossHP.broken b{background:linear-gradient(#beffee,#0bad9d 38%,#0d586a)}
+#panel[data-page=medals] .record .row{font-size:.94em;padding-block:.25em}
+
+@media(min-aspect-ratio:3/4){.explore #combo{left:17%;top:30%}}
+@media(pointer:coarse) and (min-aspect-ratio:3/4){.explore #combo{top:37%;left:18%}}
+@media(max-aspect-ratio:3/4){.explore #combo{top:31%;left:3%}}

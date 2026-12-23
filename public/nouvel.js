@@ -201,6 +201,7 @@ export class Nouvel extends Expedition{
     }
     if([3,4,8].includes(z)){
       this.running=oceanGame(z)
+      if(z===4&&b.difficulty===0)this.running.assist=true
       this.open('tideGame',o)
       return
     }
@@ -212,7 +213,7 @@ export class Nouvel extends Expedition{
       if(!this.soul){this.abortRelay();return}
     }
     if(z===6){
-      if(!o.order)this.seconds=27
+      if(!o.order)this.seconds=b.difficulty===0?43:27
       else if(!this.seconds){this.abortRelay();return}
       b.hero.haste=4
       b.hero.cd[5]=0
