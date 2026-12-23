@@ -1,0 +1,22 @@
+{
+  "name": "astel-magic-school",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "test": "node --test test/*.test.js",
+    "test:browser": "npm run build && node test/browser.js",
+    "build": "node scripts/offline.js",
+    "check:codex": "node scripts/check-codex.js"
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "playwright": "1.58.2",
+    "prettier": "3.8.1"
+  }
+}

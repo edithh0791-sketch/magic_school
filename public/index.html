@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <title>아스텔 마법학교 · 별의 실습</title>
+  <link rel="icon" href="./star.svg">
+  <link rel="preload" href="art/garden.webp" as="image">
+  <link rel="preload" href="art/PretendardVariable.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css">
+</head>
+<body>
+  <main id="game">
+    <canvas id="world" aria-label="전투 필드. WASD로 이동하고 Z로 공격하세요. H로 조작법을 엽니다."></canvas>
+    <div class="vignette"></div>
+    <div id="hud" hidden>
+      <button id="player" data-open="bag" aria-label="학생 능력치와 가방">
+        <div class="stats">
+          <div class="who"><strong>루미</strong><span>별빛 마도사</span></div>
+          <div class="bar hp"><b></b><small>HP</small><span id="hp"></span></div>
+          <div class="bar mp"><b></b><small>MP</small><span id="mp"></span></div>
+        </div>
+        <div class="portrait"><div></div><span id="level"></span></div>
+      </button>
+      <section id="location">
+        <div class="ribbon">
+          <svg viewBox="0 0 360 65" preserveAspectRatio="none" aria-hidden="true">
+            <defs>
+              <linearGradient id="metal" x2="0" y2="1"><stop stop-color="#fff1ad"/><stop offset=".44" stop-color="#d99a44"/><stop offset=".75" stop-color="#ffe8a0"/><stop offset="1" stop-color="#985427"/></linearGradient>
+              <linearGradient id="navy" x2="0" y2="1"><stop stop-color="#354678"/><stop offset=".7" stop-color="#18264b"/><stop offset="1" stop-color="#253961"/></linearGradient>
+              <g id="wing"><path d="M74 15L6 7Q22 30 55 30L21 28Q37 46 71 41L41 44Q59 54 83 47" fill="url(#metal)" stroke="#714222" stroke-width="1.3"/><path d="M17 14L65 23L27 20M33 33L64 36L42 37" fill="#fff6be"/></g>
+            </defs>
+            <use href="#wing"/><use href="#wing" transform="translate(360 0) scale(-1 1)"/>
+            <path d="M44 5H316L294 31L309 51H213L180 63L147 51H51L66 31Z" fill="url(#navy)" stroke="#77431e" stroke-width="5"/>
+            <path d="M44 5H316L294 31L309 51H213L180 63L147 51H51L66 31Z" fill="none" stroke="url(#metal)" stroke-width="3"/>
+            <path d="M54 10H306L289 30L300 46H210L180 56L150 46H60L71 30Z" fill="none" stroke="#c2a46d" stroke-width=".8"/>
+          </svg>
+          <h1 id="place"></h1>
+        </div>
+        <div class="wave">WAVE <b id="wave"></b><i>/</i>3</div>
+      </section>
+      <nav>
+        <button data-open="bag" aria-label="가방 (I)"><i class="item i0"></i><span>가방</span></button>
+        <button data-open="book" aria-label="마법서 (K)"><i class="item i1"></i><span>마법서</span></button>
+        <button data-open="school" aria-label="학교 (M)"><i class="item i8"></i><span>학교</span></button>
+        <button data-open="settings" aria-label="설정 및 일시정지 (Esc)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="#ffedbb" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M11 3h2l.7 2.1 2 .9 2.1-1 1.8 1.8-1 2.1.9 2L22 11v2l-2.5.8-.9 2 1 2.1-1.8 1.8-2.1-1-2 .9L13 22h-2l-.8-2.4-2-.9-2.1 1-1.8-1.8 1-2.1-.9-2L2 13v-2l2.4-.8.9-2-1-2.1L6.1 4.3l2.1 1 2-.8Z"/><circle cx="12" cy="12" r="3"/></svg><span>설정</span>
+        </button>
+      </nav>
+      <button id="quest" data-open="quest"><i class="item i5"></i><div><strong id="questTitle"></strong><div id="goal"></div><small id="mission" hidden></small></div></button>
+      <div id="combo" hidden></div>
+      <div id="banner" role="status" hidden></div>
+      <div id="joystick"><i></i></div>
+      <button id="forecast" data-open="log" hidden><canvas width="180" height="180"></canvas><div>돌발 사건 예고<strong></strong></div></button>
+      <button id="log" data-open="log">
+        <strong><svg viewBox="0 0 32 32"><path fill="currentColor" d="M13 3Q14 16 26 17Q14 18 13 31Q12 18 0 17Q12 16 13 3M25 0Q26 7 32 8Q26 9 25 16Q24 9 18 8Q24 7 25 0"/></svg>마법 일지 <em id="codex"></em><span>›</span></strong>
+        <div id="messages"></div>
+      </button>
+      <div id="campusbar" hidden><button data-open="school">실습 입장</button><button data-open="student">학생 교대</button><button id="interact">대화 [E]</button></div>
+      <div id="hotbar" role="group" aria-label="전투 기술"></div>
+      <aside id="controls">
+        <div><kbd>W A S D</kbd> 이동</div><div><svg viewBox="0 0 20 26"><rect x="2" y="1" width="16" height="24" rx="8" stroke="white" stroke-width="2" fill="none"/><path d="M9 2Q2 3 3 12H9Z" fill="#ffdf89"/></svg> 기본 공격</div>
+        <button data-open="help"><span>?</span> 조작법 <kbd>H</kbd></button>
+      </aside>
+      <div id="xp"><span></span><b></b></div>
+      <div id="tooltip" hidden></div>
+    </div>
+    <div id="loading">✦　아스텔 마법학교　✦</div>
+    <div id="veil" hidden>
+      <section id="panel" role="dialog" aria-modal="true" aria-labelledby="heading" tabindex="-1"></section>
+    </div>
+  </main>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
