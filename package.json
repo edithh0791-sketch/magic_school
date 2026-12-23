@@ -15,7 +15,8 @@
     "music": "node scripts/soundtrack.js",
     "test:music": "node scripts/soundtrack.js --verify",
     "build": "node scripts/offline.js",
-    "check:codex": "node scripts/check-codex.js"
+    "check:codex": "node scripts/check-codex.js",
+    "build:windows": "node scripts/windows.js"
   },
   "devDependencies": {
     "esbuild": "0.28.2",
