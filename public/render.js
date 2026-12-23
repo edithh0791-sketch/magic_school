@@ -1,7 +1,7 @@
 import { art, oval, star, glow, seal, item, familiar, PI, TAU } from './art.js'
 import { elements, locations, seeded } from './events.js'
 import { clamp,students } from './game.js'
-import { sprite,frames,beastAtlas,beastRect,label,shadow } from './sprites.js'
+import { seaSprite,sprite,frames,beastAtlas,beastRect,label,shadow } from './sprites.js'
 import { Landscape } from './landscape.js'
 
 const rects = [
@@ -111,7 +111,7 @@ function drawHero(c, h, t) {
     c.translate(h.x, h.y)
     c.scale(1, 0.46)
     c.beginPath()
-    c.arc(0, 0, 68, -PI / 2, (TAU * h.awake) / 8 - PI / 2)
+    c.arc(0, 0, 68, -PI / 2, (TAU * h.awake) / (h.awakeTotal||8) - PI / 2)
     c.lineWidth = 6
     c.strokeStyle = '#fff5ac'
     c.stroke()
@@ -173,8 +173,9 @@ function drawEnemy(c, e, t, event, hover, locked) {
     glow(c,x,y-size*.48,size*1.03,e.rare?'#ffef669e':'#de66ff77')
     for(let j=0;j<8;j++)star(c,x+Math.sin(t*1.5+j*91)*size*.58,y-size*((t*.64+j*.35)%1),j%2?5:8,'#ffe498')
   }
-  const img = e.rival!==undefined?art.rivals:type>=6?art[beastAtlas(e.wild)]:type < 0 ? familiar(event) : art.beasts
-  const r = e.rival!==undefined?frames.rivals[e.rival]:type>=6?beastRect(e.wild):type < 0 ? [0, 0, 480, 480] : rects[type]
+  const ocean=e.ocean?seaSprite(e.wild):null
+  const img = ocean?art[ocean[0]]:e.rival!==undefined?art.rivals:type>=6?art[beastAtlas(e.wild)]:type < 0 ? familiar(event) : art.beasts
+  const r = ocean?frames[ocean[0]][ocean[1]]:e.rival!==undefined?frames.rivals[e.rival]:type>=6?beastRect(e.wild):type < 0 ? [0, 0, 480, 480] : rects[type]
   const height = size * (1 + 0.028 * bob) * (e.spell && !air ? 0.91 : 1)
   const w = (height * r[2]) / r[3]
   c.save()
@@ -432,7 +433,7 @@ export class Renderer {
       bg = campus ? art.campus : art[locations[b.stage].art]
     let actors
     if(b.field){
-      this.landscape??=new Landscape(b.field)
+      if(this.landscape?.ground.world!==b.field.map)this.landscape=new Landscape(b.field)
       actors=this.landscape.begin(this,b.field,cursor,reduce)
       this.view=this.landscape.view
     }else{

@@ -1,3 +1,4 @@
+import {stars,runeRank} from './constellation.js'
 import {attuned,trialAction,trialFactor} from './heirlooms.js'
 import {classId,newStudents,skillAt,jobLabel,discipline} from './classes.js'
 import {deviceStep,resolvePulse,classAttack,activate} from './techniques.js'
@@ -202,7 +203,7 @@ export function loadProfile(raw = {}) {
     : []
   for (const m of p.album) if (typeof m.id !== 'string') m.id = m.event.crest
   p.pet = p.album.some((m) => m.id === raw?.pet) ? raw.pet : null
-  p.xp = Math.min(p.xp, xpGoal(p.level) - 1)
+  p.xp = p.level===99?0:Math.min(p.xp, xpGoal(p.level) - 1)
   p.travel = travelData(raw?.travel,p)
   return p
 }
@@ -228,7 +229,7 @@ export class Battle {
       haste: 0,
       counter: 0,
       hp: this.hpMax,
-      mp: 150,
+      mp: this.mpMax,
       energy: 0,
       face: 1,
       walk: 0,
@@ -240,7 +241,7 @@ export class Battle {
       attack: 0,
       awake: 0,
       cd: Array(9).fill(0),
-      fury:0,song:0,
+      fury:0,song:0,wardWait:0,medicine:0,
       shot: 0,
     }
     this.pet = null
@@ -314,6 +315,10 @@ export class Battle {
   get student() {
     return students[this.profile.student]
   }
+  get stars(){return stars(this.profile)}
+  rune(i){return runeRank(this.profile,i)}
+  get awakeningTime(){return 8+this.stars[5]*.4}
+  get tideChoices(){return this.profile.travel.tide.choices}
   get decisions(){return this.profile.travel.decisions}
   get passive(){return discipline(this.profile)?.passive}
   get title(){return jobLabel(this.profile,this.student.job)}
@@ -360,15 +365,15 @@ export class Battle {
     this.notify('save')
   }
   get mpMax() {
-    return 150 + 50 * this.count('mana')
+    return 150 + this.stars[2]*8 + 50 * this.count('mana')
   }
   get critChance(){
-    return 0.14+(this.decisions[1]===2?.07:0)+this.gear(1)/100+(this.passive==='crit'?.12:0)+(this.hero.fury?.45:0)
+    return 0.14+this.stars[4]*.01+(this.decisions[1]===2?.07:0)+this.gear(1)/100+(this.passive==='crit'?.12:0)+(this.hero.fury?.45:0)
   }
   get power() {
     return (
       (1 + 0.065 * (this.profile.level - 1) + 0.09 * this.profile.wand) *
-      (1 + (this.decisions[2]===2?.08:0) + (this.passive==='power'?.12:0)+0.25 * this.count('power') + (this.profile.travel.food>0?.15:0)) *
+      (1 + (this.tideChoices[1]===2?.1:0) + (this.decisions[2]===2?.08:0) + (this.passive==='power'?.12:0)+0.25 * this.count('power') + (this.profile.travel.food>0?.15:0)) *
       (this.hero.awake > 0 ? 1.6 : 1)
     )
   }
@@ -534,6 +539,7 @@ export class Battle {
   }
   reward(gold, crystals, xp) {
     const p = this.profile
+    xp=Math.round(xp*(1+.12*this.rune(3)))
     this.gold += gold
     this.crystals += crystals
     this.exp += xp
@@ -546,6 +552,7 @@ export class Battle {
       this.burst(this.hero, '#ffe85b', 120, 'level')
       this.notify('level')
     }
+    if(p.level===99)p.xp=0
     this.notify('save')
   }
   buy(kind) {
@@ -598,7 +605,12 @@ export class Battle {
       return
     }
     if (h.invincible > 0) return
-    const dmg = Math.round(amount * (this.decisions[1]===1?.92:1) * 0.7 ** this.count('guard'))
+    if(this.rune(0)&&h.wardWait<=0){
+      h.wardWait=10
+      amount*=1-.18*this.rune(0)
+      this.burst(h,'#93ecfa',145,'shock')
+    }
+    const dmg = Math.round(amount * (1-.02*this.stars[3]) * (this.tideChoices[1]===1?.9:1) * (this.decisions[1]===1?.92:1) * 0.7 ** this.count('guard'))
     h.hp = Math.max(0, h.hp - dmg)
     this.float(h, '−' + dmg, '#ff807c', true)
     h.invincible = 0.55
@@ -618,7 +630,7 @@ export class Battle {
     const crit = this.rand() < this.critChance
     if(e.rival!==undefined)trialAction(this,'hit')
     const frostBonus=e.freeze>0&&this.hero.student===0&&attuned(this.profile)?1.3:1
-    const amount = Math.round(damage * frostBonus*trialFactor(e)*this.power * (crit ? (this.passive==='crush'?1.95:1.6) : 1))
+    const amount = Math.round(damage * frostBonus*trialFactor(e)*this.power * (crit ? (this.passive==='crush'?1.95:1.6)+.12*this.rune(5) : 1))
     e.hp = Math.max(0, e.hp - amount)
     e.flash = 0.13
     if (!e.boss && !e.charge) {
@@ -631,7 +643,7 @@ export class Battle {
     this.best = Math.max(this.best, this.combo)
     this.profile.best = Math.max(this.profile.best, this.best)
     const h = this.hero
-    if (!h.awake) h.energy = Math.min(100, h.energy + 5)
+    if (!h.awake) h.energy = Math.min(100, h.energy + (this.tideChoices[0]===1?6:5))
     this.float(e, String(amount), crit ? '#ffdf43' : '#fff', crit)
     this.burst({ x: e.x, y: e.y - e.size * 0.42 }, ice ? '#a6faff' : '#fff2a3', 24)
     this.notify('hit')
@@ -722,9 +734,11 @@ export class Battle {
     }
     const rank=this.rank[i]||0
     const mult=1+rank*.09
-    h.cd[i] = s.cd * (i === 0 ? (h.awake ? 0.52 : 1) : i === 6 ? 1 : 0.75 ** this.count('swift')) * (i===3?1-rank*.09:1)
+    h.cd[i] = s.cd * (i===5&&this.tideChoices[0]===2?.8:1) * (i === 0 ? (h.awake ? 0.52 : 1) : i === 6 ? 1 : 0.75 ** this.count('swift')) * (i===3?1-rank*.09:1)
     if(i===0&&this.passive==='rapid')h.cd[0]*=.84
     if([1,2,7,8].includes(i)&&this.passive==='swift')h.cd[i]*=.88
+    if(i===7)h.cd[i]*=1-.08*this.rune(1)
+    if(i===5)h.cd[1]=Math.max(0,h.cd[1]-this.rune(4)*.7)
     h.mp -= s.mp
     trialAction(this,'cast',i)
     if (i !== 6) h.last = i
@@ -830,8 +844,9 @@ export class Battle {
       h.invincible = 2
     } else if (i === 4) {
       h.energy = 0
-      h.awake = 8
-      if(h.student===4)h.song=8
+      h.awake = this.awakeningTime
+      h.awakeTotal=h.awake
+      if(h.student===4)h.song=h.awake
       h.invincible = 1.6
       this.shake = 8
       this.burst(h, '#e9bbff', 600, 'level')
@@ -1073,6 +1088,11 @@ export class Battle {
     if (this.state === 'ready') return
     dec(this, dt, 'comboTimer')
     if (!this.comboTimer) this.combo = 0
+    dec(h,dt,'wardWait','medicine')
+    if(this.rune(2)&&h.hp<this.hpMax*.35&&h.medicine<=0&&h.hp>0){
+      h.medicine=25
+      this.heal(this.rune(2)*.09)
+    }
     if(h.song)h.hp=Math.min(this.hpMax,h.hp+dt*this.hpMax*.042)
     dec(h, dt, 'haste','fury','song', 'counter', 'invincible', 'attack', 'flash', 'awake')
     h.cd = h.cd.map((t) => timeDown(t, dt))

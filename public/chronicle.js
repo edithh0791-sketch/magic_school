@@ -1,3 +1,4 @@
+import {nouvelStory} from './nouvel-story.js'
 import {studentStory} from './student-stories.js'
 import {regions,notes,bossNames} from './atlas.js'
 import {students} from './game.js'
@@ -34,17 +35,29 @@ export const branchNames=['하늘의 닻','새로운 항로','아홉 번째 선�
 export const decisionNames=[
  ['봉인된 지도를 펼친다','지도에 새로운 길을 긋는다'],
  ['호위대의 맹세를 잇는다','이름을 소리 내어 부른다'],
- ['종을 고쳐 제자리에 매단다','종을 녹여 나침반을 만든다'],branchNames
+ ['종을 고쳐 제자리에 매단다','종을 녹여 나침반을 만든다'],branchNames,
+ ['빛으로 답장을 쓴다','종이배가 다닐 물길을 연다'],
+ ['다음 줄을 읽어 주겠다고 쓴다','읽고 싶은 첫 문장을 묻는다'],
+ ['마지막 한 글자, 끝','다음 이야기의 첫 글자, 또']
 ]
 export const boons=[
  ['최대 체력 +55','이동 속도 +8%'],
  ['받는 피해 8% 감소','치명타 확률 +7%'],
  ['마나 회복 속도 +25%','공격 배율 +8%'],
- ['옛 수도를 다시 하늘로','잠든 이들과 새 별을 향해','두 세계를 잇는 문']
+ ['옛 수도를 다시 하늘로','잠든 이들과 새 별을 향해','두 세계를 잇는 문'],
+ ['적중할 때마다 별빛 +1','섬광 회피 대기 시간 20% 감소'],
+ ['받는 피해 10% 감소','공격 배율 +10%'],
+ ['긴 잠을 선물한다','새 이야기를 선물한다']
 ]
 export const secretAvailable=t=>t.favors.filter(v=>v===2).length>=3||t.decisions.slice(0,3).every(Boolean)&&new Set(t.decisions.slice(0,3)).size===2
+export const selected=(t,n)=>n<4?t.decisions[n]:t.tide.choices[n-4]
 export function decide(t,n,pick){
   if(!decisionNames[n]?.[pick-1]||n===3&&pick===3&&!secretAvailable(t))return false
+  if(n>=4){
+    if(selected(t,n))return false
+    t.tide.choices[n-4]=pick
+    return true
+  }
   if(n<3&&t.decisions[n])return false
   t.decisions[n]=pick
   if(n===3)t.endings[pick-1]=true
@@ -76,6 +89,7 @@ const endingText=[
 export function episode(p,id,student=p.student,endingNumber){
   const t=p.travel,name=students[student].name,d=t.decisions
   const [vow,reply]=vows[student]
+  if(id>=44)return nouvelStory(p,id,name)
   if(id>=26&&id<44)return studentStory(id,students)
   if(id>=1&&id<=16)return regionChapter((id-1)%8+1,id>8)
   if(id>=20&&id<=22){

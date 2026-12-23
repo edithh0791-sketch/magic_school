@@ -41,7 +41,7 @@ export const titles = {
   lost: '실습 실패',
   confirm: '실습 변경',
 }
-export function panelHTML(kind, b, prefs, director, logs, toStage) {
+export function panelHTML(kind, b, prefs, director, logs, toStage, shelf) {
   const world=worldPanel(kind,b)
   if(world!==undefined)return world
   const spells = b.student.skills,
@@ -63,7 +63,7 @@ export function panelHTML(kind, b, prefs, director, logs, toStage) {
           ? '전투 중에 다음 사건을 요청합니다.'
           : '로컬 사건만 생성합니다.'
   switch (kind) {
-    case 'library':return library(p)
+    case 'library':return library(p,shelf)
     case 'help':
       return `
       <p>${b.field?'퀘스트를 누르면 다음 목표까지 길을 안내해요. NPC나 채집물을 직접 눌러도 좋아요.':'세 차례의 마물 습격을 막으세요. 이동하거나 공격하면 전투가 시작돼요.'}</p>
@@ -117,11 +117,12 @@ export function panelHTML(kind, b, prefs, director, logs, toStage) {
       ${p.travel.food>0?row('생선구이 · 공격 +15%',Math.ceil(p.travel.food)+'초'):''}
       ${row('별꽃 · 버섯 · 태양석',p.flowers+' · '+p.mushrooms+' · '+p.amber)}
       <div class="split">${button('장비 보관함 · '+p.travel.bag.length,'equipment',true)}${button('마물 도감','guide')}</div>
+      ${p.travel.finale===2?button('달진주 공방　·　룬 '+p.travel.socket.length+' / 2','orb'):''}
       <div class="line">${icon(6)}<div><strong>${b.student.gear} +${p.wand}</strong><small>${p.wand === 12 ? '최고 단계' : '무기 공격력 +9% · ' + 60 * (p.wand + 1) + ' 골드, 결정 1개'}</small></div>${button('강화', 'wand', true, p.gold < 60 * (p.wand + 1) || !p.crystals || p.wand >= 12)}</div>
       <div class="line">${icon(2)}<div><strong>회복 물약 × ${p.potions}</strong><small>체력 45% 회복 · 개당 30 골드</small></div>${button('구매', 'potion', true, p.gold < 30 || p.potions >= 99)}</div>
       <small>필드 위치와 모험 기록, 장비와 재화는 이 브라우저에 자동 저장돼요. 실습 보상 효과는 해당 실습이 끝나면 사라져요.</small>`
     case 'book':
-      return button('전직과 수련　·　'+b.title,'career',true)+unlockedSkills(p)+row('남은 기술 점수',remainingSP(p)+' SP')+'<small>레벨, 음표와 실습 증표로 기술 점수를 얻어요. 학생별로 자유롭게 분배하세요. 기본 공격과 Q · E는 단계당 피해 +9%, R은 대기 시간 −9%예요.</small>'+spells
+      return button('전직과 수련　·　'+b.title,'career',true)+button('별자리 연구　·　심화 마법 Lv. 10','stars',false,p.level<10)+unlockedSkills(p)+row('남은 기술 점수',remainingSP(p)+' SP')+'<small>레벨, 음표와 실습 증표로 기술 점수를 얻어요. 학생별로 자유롭게 분배하세요. 기본 공격과 Q · E는 단계당 피해 +9%, R은 대기 시간 −9%예요.</small>'+spells
         .map(
           (s, i) =>
             `<div class="line">${i < 6 ? '<i class="spell-image s' + i + '"></i>' : icon(2)}<div><strong>${s.name}　[ ${s.key} ]</strong><small>${s.mp ? '마나 ' + s.mp + ' · ' : ''}기본 대기 시간 ${s.cd}초</small><p>${s.desc}</p></div>${i<4?button('+'+b.rank[i]+' / 5','learn-'+i,true,!remainingSP(p)||b.rank[i]>=5):''}</div>`
@@ -158,7 +159,7 @@ export function panelHTML(kind, b, prefs, director, logs, toStage) {
         )
         .join('')}
       ${row('누적 실습 완료', p.wins + '회')}
-      ${b.field?'<div class="split">'+button('학생 교대','student')+button('교내 의뢰','jobs')+button('귀환','warp-0',false,b.field.fighting)+'</div>':button('모험으로 복귀','leave')}`
+      ${b.field?'<div class="split">'+button('학생 교대','student')+(b.field.ocean?button('아스텔','surface',false,b.field.fighting):button('교내 의뢰','jobs'))+button('귀환','warp-0',false,b.field.fighting)+'</div>':button('모험으로 복귀','leave')}`
     case 'confirm':
       return `
       <p>${locations[toStage].name}에서 실습을 새로 시작할까요? 진행 중인 전투와 임시 보상은 사라지고, 레벨과 가방은 유지돼요.</p>

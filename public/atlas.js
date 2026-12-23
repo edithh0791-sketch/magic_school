@@ -195,18 +195,13 @@ export function buildWorld(){
       }
     }
   }
-  // Pick sites after scattering the field so older exploration saves keep their landmarks.
+  // Fixed sites preserve older landmarks and avoid scanning the entire forest on each load.
+  const sites=[[2560,6624],[5451,1509],[4078,9369],[1844,627],[7034,7793],[11013,2782]]
   for(const [student,quest] of memories.entries()){
-    const {x,y}=regions[quest.region]
-    let best=null,clearance=-1
-    for(let i=0;i<380;i++){
-      const p={x:x+(rnd()-.5)*3690,y:y+(rnd()-.5)*2470}
-      if(dist(p,{x,y})<860||ponds.some(o=>inside(p,o,300)))continue
-      const gap=Math.min(...objects.map(o=>dist(p,o)-o.size*.4),...walls.map(o=>dist(p,o)-o.rx),...reserved.map(o=>dist(p,o)-60))
-      if(gap>clearance){best=p;clearance=gap}
-    }
-    add('memory'+student,'memory',best.x,best.y,quest.site,133,{student})
+    const [x,y]=sites[student]
+    add('memory'+student,'memory',x,y,quest.site,133,{student})
   }
+  town('ferry','ferry',-247,388,'누벨행 잠수정',155)
   return {decor,objects,dens,ponds,roads,walls,byId:Object.fromEntries(objects.map(o=>[o.id,o]))}
 }
 export function inside(p,o,margin=0){

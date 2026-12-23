@@ -1,6 +1,10 @@
+import {advanceSong,showSong,keys as pianoKeys,startSong,oceanGame} from './tidal-games.js'
+import {preloadOcean} from './art.js'
+import {engrave,socket,stars,study} from './constellation.js'
+import {Nouvel,swapRealm} from './nouvel.js'
 import {SaveBook,preferences,fileLimit,downloadProfile} from './savebook.js'
 import {trackMemory,rivalBattle} from './heirlooms.js'
-import {Reader,scenesFor} from './reader.js'
+import {Reader,scenesFor,chaptersIn,shelve} from './reader.js'
 import {promote,classId,practiceNeeded} from './classes.js'
 import {skillIcon} from './career-panel.js'
 import {accept,finish,solve,solveAsWalk,residentGoal} from './residents.js'
@@ -46,7 +50,9 @@ const director = new Director(() => {
   if (modal === 'log' || modal === 'settings') open(modal)
 })
 const b = new Battle(profile, onBattle)
-const expedition=new Expedition(b)
+let expedition=new Expedition(b)
+const academyMap=expedition.map
+let oceanMap
 const reader=new Reader(profile)
 let modal = '',
   nextStage = 0,
@@ -94,8 +100,8 @@ function onBattle(type, info) {
   switch (type) {
     case 'news':message(info);break
     case 'region':
-      message(regions[info].name+' 도착')
-      banner('✦　'+regions[info].name+'　✦')
+      message(expedition.areas[info].name+' 도착')
+      banner('✦　'+expedition.areas[info].name+'　✦')
       break
     case 'campusMenu':
       narrative(info)
@@ -187,6 +193,7 @@ function enterWorld(home=false) {
 function visit(kind) {
   if(kind==='student'&&!b.field){banner('필드에서 학생을 교대할 수 있어요.');return}
   if(kind==='map'&&!b.field)kind='school'
+  if(kind==='library')reader.shelf=shelve(profile.travel.chapters.at(-1))
   if(kind==='map'){expedition.selection=expedition.z;expedition.pin=null}
   if(kind==='quest'&&b.field){
     if(expedition.arrival){expedition.cancel();return}
@@ -199,13 +206,14 @@ $('use').onclick=()=>b.field?.interact()
 let lastMini=-1
 function fieldHud(f){
   const q=f.objective(),t=f.t
-  setText($('place'),regions[f.z].name)
+  setText($('place'),f.areas[f.z].name)
+  setText($('minimap').querySelector('span'),f.ocean?'해저 지도　M':'세계 지도　M')
   setText($('clock'),(f.date>=1080||f.date<360?'☾ ':'☀ ')+clockText(f.date))
   setText($('questTitle'),q.title)
   goal.dataset.key='field'
   setText(goal,q.detail)
   $('mission').hidden=false
-  setText($('mission'),t.timer?'남은 시간 '+Math.ceil(t.timer)+'초':f.arrival?'✦ 이동 중　·　클릭해서 중지':f.guardian?'빨간 공격 범위를 피하세요':'✦ 길 찾기　›')
+  setText($('mission'),(f.seconds||t.timer)?'남은 시간 '+Math.ceil(f.seconds||t.timer)+'초':f.arrival?'✦ 이동 중　·　클릭해서 중지':f.guardian?'빨간 공격 범위를 피하세요':'✦ 길 찾기　›')
   const use=$('use'),near=f.near
   use.hidden=!near
   if(near)setText(use,f.action(near)+'　[G]')
@@ -359,7 +367,7 @@ function hud() {
         : last
           ? '로컬'
           : '대기'
-  setText(codex,b.field?'음표 '+flags(profile.travel.seals)+' / 8':'Codex · ' + status)
+  setText(codex,b.field?.ocean?'기록 '+flags(profile.travel.tide.stamps)+' / 8':b.field?'음표 '+flags(profile.travel.seals)+' / 8':'Codex · ' + status)
   codex.classList.toggle('live', status === '연결됨')
   for (const [i, o] of slots.entries()) {
     if(!spells[i])continue
@@ -405,11 +413,16 @@ function open(kind) {
   $('veil').hidden = false
   $('hud').inert = true
   $('banner').hidden = true
-  const locked = ['choice', 'won', 'lost','rescue'].includes(kind)
+  const locked = ['choice', 'won', 'lost','rescue','crossing'].includes(kind)
   const panel = $('panel')
+  panel.scrollTop=0
   panel.dataset.page=kind
+  if(kind==='library')reader.shelf??=shelve(profile.travel.chapters.at(-1))
   if(kind==='map'&&!Number.isInteger(expedition.selection))expedition.selection=expedition.z
-  panel.innerHTML = kind==='story'?reader.html():`<header><h2 id="heading">${titles[kind]}</h2>${locked ? '' : '<button class="close" data-act="close" aria-label="닫기">×</button>'}</header><div class="content">${['saves','restore'].includes(kind)?saves.html(kind,profile):panelHTML(kind, b, prefs, director, logs, nextStage)}</div>`
+  panel.innerHTML = kind==='story'?reader.html():`<header><h2 id="heading">${titles[kind]}</h2>${locked ? '' : '<button class="close" data-act="close" aria-label="닫기">×</button>'}</header><div class="content">${['saves','restore'].includes(kind)?saves.html(kind,profile):panelHTML(kind, b, prefs, director, logs, nextStage, reader.shelf)}</div>`
+  if(kind==='map'&&expedition.ocean)setText($('heading'),'누벨 해저 지도')
+  if(kind==='journey'&&expedition.ocean)setText($('heading'),'내일을 빌린 왕국')
+  if(kind==='guide'&&expedition.ocean)setText($('heading'),'바다 마물과 항해 수첩')
   if(kind==='map')drawMap($('chart'),expedition,expedition.selection)
   for(const canvas of panel.querySelectorAll('[data-sprite]')){
     const [key,i]=canvas.dataset.sprite.split(' ')
@@ -434,7 +447,7 @@ function close() {
 }
 function dismiss() {
   if(modal==='story'){turn('skip');return}
-  if (!['choice', 'lost', 'won','rescue'].includes(modal)) close()
+  if (!['choice', 'lost', 'won','rescue','crossing'].includes(modal)) close()
 }
 $('hud').addEventListener('click', (e) => {
   const kind = e.target.closest('[data-open]')?.dataset.open
@@ -501,6 +514,7 @@ $('veil').onclick = (e) => {
       }
       break
     case 'stage':
+      if(b.field?.guardian||b.field?.siege){close();banner('전투를 마치고 실습을 시작하세요');return}
       nextStage = Number(key)
       if (b.field||b.state === 'campus') {
         start(nextStage)
@@ -561,6 +575,14 @@ window.addEventListener('keydown', (e) => {
     }
     return
   }
+  if(modal==='tideGame'&&expedition.running?.z===4){
+    const i=pianoKeys.findIndex(k=>e.code==='Key'+k)
+    if(i>=0||e.code==='Space'){
+      e.preventDefault()
+      if(!e.repeat)worldAction(i>=0?'seaKey':'recital',String(i))
+      return
+    }
+  }
   const menu = shortcuts[e.code]
   if (menu && !e.repeat) {
     if (modal) {
@@ -594,7 +616,10 @@ window.addEventListener('blur', () => {
   if (!modal && b.state === 'battle') open('settings')
 })
 window.addEventListener('pagehide',save)
-window.addEventListener('resize', () => r.resize())
+window.addEventListener('resize', () => {
+  r.resize()
+  if(ready&&modal)r.draw(b,null,true)
+})
 window.addEventListener('pointerdown', () => sound.unlock())
 world.oncontextmenu = (e) => e.preventDefault()
 world.onpointermove = (e) => {
@@ -694,6 +719,13 @@ function frame(now) {
       lastHUD = now
     }
   }
+  if(modal==='tideGame'&&expedition.running?.playing){
+    const a=expedition.running
+    advanceSong(a,dt)
+    if(a.playing)showSong($('panel'),a)
+    else if(expedition.finishPuzzle()){sound.play('level');close()}
+    else open('tideGame')
+  }
   if(modal==='activity'&&expedition.activity?.z===8){
     const a=expedition.activity
     a.phase+=dt*(2.7+.55*a.stage)
@@ -711,7 +743,14 @@ function frame(now) {
 let began = 0
 function resumeSession(){
   enterWorld()
+  r.draw(b,null,true)
   if(reader.resume()){
+    const undersea=['arrival','district','stamp','chronometer','tideVictory','tideEnd'].includes(reader.after)
+    if(undersea!==!!expedition.ocean)reader.after='library'
+    if(reader.after==='district')expedition.current=expedition.byId['way'+(reader.id-45)]
+    if(reader.after==='stamp')expedition.lastSeal=[...profile.travel.chapters].reverse().find(id=>id>=54&&id<=61)-53
+    if(reader.after==='chronometer')expedition.current=expedition.byId.chronometer
+    if(reader.after==='stamp'&&!expedition.lastSeal||reader.after==='district'&&!expedition.current)reader.after='library'
     if(reader.after==='seal')expedition.lastSeal=[...profile.travel.chapters].reverse().find(id=>id>=9&&id<=16)-8
     if(reader.after==='chapter'&&reader.id>=1&&reader.id<=8)expedition.current=expedition.byId['way'+reader.id]
     if((reader.after==='seal'&&!expedition.lastSeal)||(reader.after==='chapter'&&!expedition.current))reader.after='library'
@@ -719,15 +758,15 @@ function resumeSession(){
   }
   hud()
 }
-function loadSave(p,newAdventure=false){
+async function loadSave(p,newAdventure=false){
   if(!p){
     saves.issue='저장 공간을 사용할 수 없어서 현재 모험을 그대로 유지합니다.'
     open('saves')
     return
   }
   Object.assign(profile,p)
-  expedition.t=p.travel
-  expedition.reset()
+  reader.shelf=undefined
+  await restoreWorld()
   saves.issue=''
   saves.pending=null
   resumeSession()
@@ -741,8 +780,44 @@ $('savefile').onchange=async(e)=>{
   try{if(file.size<=fileLimit)raw=await file.text()}catch{}
   if(modal==='saves')open(saves.stage(raw)?'restore':'saves')
 }
+function needsSeaArt(){
+  const t=profile.travel
+  return t.tide.active||t.chapters.some(id=>id>=44)
+}
+async function restoreWorld(){
+  if(needsSeaArt()){
+    open('crossing')
+    try{await preloadOcean()}catch{
+      profile.travel.tide.active=false
+      saves.issue='누벨 그림을 불러오지 못했어요.'
+    }
+  }
+  if(profile.travel.tide.active){
+    expedition=new Nouvel(b,oceanMap)
+    oceanMap=expedition.map
+  }else expedition=new Expedition(b,academyMap)
+}
+async function sail(undersea){
+  if(modal==='crossing'||!b.field||b.field.fighting)return
+  save()
+  open('crossing')
+  try{
+    if(undersea)await preloadOcean()
+    const next=swapRealm(expedition,undersea,undersea?oceanMap:academyMap)
+    if(!next){close();return}
+    expedition=next
+    if(undersea)oceanMap=next.map
+    enterWorld()
+    banner(undersea?'누벨 왕립학당':'아스텔 학원')
+  }catch(error){
+    close()
+    console.error(error)
+    banner('항로를 불러올 수 없어요. 다시 시도하세요.')
+  }
+}
 try {
   await preload()
+  if(needsSeaArt())await restoreWorld()
   resumeSession()
   $('loading').hidden = true
   $('hud').hidden = false
@@ -764,6 +839,34 @@ function worldAction(verb,key){
     $('panel').querySelector('.content').scrollTop=y
   }
   switch(verb){
+    case 'dive':case 'surface':sail(verb==='dive');break
+    case 'join':f.sea.joined=true;save();open('journey');break
+    case 'study':
+      if(study(profile,i)){sound.play('tone',i);refresh()}
+      break
+    case 'unstudy':
+      stars(profile).fill(0)
+      b.hero.mp=Math.min(b.hero.mp,b.mpMax)
+      refresh()
+      break
+    case 'socket':
+      if(b.field&&!f.fighting&&socket(profile,i)){sound.play('tone',i);refresh()}
+      break
+    case 'etch':
+      if(b.field&&f.ocean&&!f.z&&!f.fighting&&engrave(profile,i)){sound.play('level');refresh()}
+      break
+    case 'reshuffle':f.running=oceanGame(8);open('tideGame');break
+    case 'recital':
+      if(f.running&&!f.running.playing){
+        startSong(f.running)
+        open('tideGame')
+      }
+      break
+    case 'seaKey':
+      if(f.running?.z===4)sound.play('tone',[0,2,4,7][i])
+      if(f.movePuzzle(i)){sound.play('level');close()}
+      else if(!f.running?.playing)open('tideGame')
+      break
     case 'saves':
       if(b.field&&!f.fighting){
         saves.pending=null
@@ -794,8 +897,21 @@ function worldAction(verb,key){
     case 'ending':
       if(reader.begin([24],'library',true,i))open('story')
       break
+    case 'shelf':
+      reader.shelf=i
+      open('library')
+      break
+    case 'anthology':{
+      const ids=chaptersIn(profile,reader.shelf).filter(id=>!key||Math.floor((id-26)/3)===i)
+      if(reader.begin(ids,'library',true))open('story')
+      break
+    }
     case 'read':
-      if(t.chapters.includes(i)){reader.begin([i],'library',true);open('story')}
+      if(t.chapters.includes(i)){
+        reader.shelf=shelve(i)
+        reader.begin([i],'library',true)
+        open('story')
+      }
       break
     case 'memo':trackMemory(f);break
     case 'duel':close();if(!rivalBattle(f))banner('기억의 주인에게 다가가세요');break
@@ -850,7 +966,7 @@ function worldAction(verb,key){
     case 'walkpin':close();f.go(f.pin);break
     case 'walk':close();f.go(f.byId[key],true);break
     case 'warp':close();if(!f.warp(i))banner('전투가 끝난 뒤 전이할 수 있어요');break
-    case 'track':t.followMemory=false;t.side=0;t.tracking=i;save();open('journey');break
+    case 'track':t.followMemory=false;t.side=0;if(f.ocean)f.sea.tracking=i;else t.tracking=i;save();open('journey');break
     case 'fight':close();if(!f.challenge(i))banner('수호자에게 다가가서 도전하세요');break
     case 'enroll':f.enroll();open('journey');break
     case 'navigate':close();f.navigate();break
@@ -870,7 +986,10 @@ function worldAction(verb,key){
       break
     case 'job':if(f.job(i))refresh();break
     case 'resurrect':enterWorld(true);break
-    case 'homeend':close();if(f.warp(0))f.navigate();break
+    case 'homeend':
+      close()
+      if(f.warp(0))f.go(f.ocean?f.byId.lien:f.byId.prof,true)
+      break
     case 'play':sound.play('tone',i);break
     default:return false
   }

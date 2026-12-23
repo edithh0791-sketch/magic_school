@@ -42,7 +42,7 @@ export function career(b){
   return `<div class="line"><i class="student student${p.student}"></i>
     <div><small>Lv. ${p.level}　·　${b.student.name}</small><h3>${b.title}</h3><p>5레벨에 첫 전직을 선택해요. 전직 기술 C를 적에게 세 번 사용하고 12레벨이 되면 같은 계통의 상위 직업으로 승급해요.</p></div></div>
     ${blocked?'<small class="special">필드에서 전투가 끝난 뒤 전직할 수 있어요.</small>':''}
-    ${memoryEntry(p,blocked)}
+    ${b.field?.ocean?'<small>학생 외전은 아스텔 필드에서 시작할 수 있어요.</small>':memoryEntry(p,blocked)}
     <div class="paths">${paths[p.student].map((d,i)=>{
       const mine=i+1===branch,advanced=mine&&id>2
       const wait=p.level<(mine?12:5)||mine&&progress<practiceNeeded

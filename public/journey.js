@@ -1,3 +1,5 @@
+import {starPanel,pearlShop} from './constellation.js'
+import {oceanTitles,oceanPanel} from './nouvel-panel.js'
 import {memoryFor,memories} from './heirlooms.js'
 import {button as btn,row,icon,money} from './ui.js'
 import {materials,materialNames,regions,zoneOrder,dist,notes,wildlife,bossNames,clockText,W,H} from './atlas.js'
@@ -10,6 +12,7 @@ import {jobs} from './expedition.js'
 import {art} from './art.js'
 
 export const worldTitles={
+  ...oceanTitles,crossing:'항해 준비',
   memory:'학생 외전',trial:'기억의 시련',heirloom:'소중한 기념품',activity:'마을 이야기',resident:'마을 주민',friendship:'새로운 친구',prologue:'소리가 사라진 아침',faculty:'오르 교수의 연구실',journey:'별의 악보',chapter:'전이석의 기억',
   map:'아스텔 전도',challenge:'지역 수호자',seal:'되찾은 음표',rift:'월식의 틈',finale:'월식의 노래',
   graduation:'아스텔 졸업식',equipment:'장비 보관함',guide:'마물과 물고기',hall:'별빛 기숙사',jobs:'교내 의뢰',
@@ -35,7 +38,7 @@ function map(f){
   const current=f.objective(z)
   const nearest=materials.map(material=>f.map.objects.filter(o=>o.region===z&&o.material===material&&f.available(o)).sort((a,b1)=>dist(b.hero,a)-dist(b.hero,b1))[0])
   const sites=f.map.objects.filter(o=>o.region===z&&
-    ['memory','resident','prof','student','alchemy','hall','school','portal','guard','fish','rift','mill'].includes(o.kind)&&f.available(o))
+    ['memory','resident','ferry','prof','student','alchemy','hall','school','portal','guard','fish','rift','mill'].includes(o.kind)&&f.available(o))
   return `<div class="maplayout"><div>
     <div class="chart"><canvas id="chart" width="900" height="675" aria-label="지도에서 목적지를 선택하세요"></canvas>
     ${zoneOrder.map(i=>`<button class="pin ${i===z?'chosen':''} ${t.visited[i]?'lit':''}" data-act="pin-${i}" style="left:${regions[i].x/W*100}%;top:${regions[i].y/H*100}%">${t.seals[i]?'♪ ':t.visited[i]?'◆ ':''}${regions[i].name}</button>`).join('')}
@@ -52,6 +55,7 @@ function map(f){
     <div class="sites">${sites.map(o=>btn(o.name,'walk-'+o.id)).join('')}</div>
     <small>가장 가까운 채집물 찾기</small><div class="sites resources">${materialNames.map((name,i)=>btn(name,'walk-'+nearest[i]?.id,false,!nearest[i])).join('')}</div>
     ${inline(btn('모험 기록','record'),btn('악보','journey'))}
+    ${t.finale===2?btn('누벨행 잠수정 찾기','walk-ferry',true):''}
     </aside></div>`
 }
 function gear(item){
@@ -59,7 +63,18 @@ function gear(item){
 }
 export function worldPanel(kind,b){
   const f=b.field,p=b.profile,t=p.travel,o=f?.current,z=o?.region,r=regions[z]
+  if(f?.ocean){
+    const menu=oceanPanel(kind,f)
+    if(menu!==undefined)return menu
+  }
   switch(kind){
+    case 'crossing':return '<p id="sailStatus">해저 항로를 준비하고 있어요.</p>'
+    case 'ferry':return `<div class="libraryTop illustration part8 cell0"><div><small>제2권</small><h3>내일을 빌린 왕국</h3></div></div>
+      ${dialog(mini('tide-actors',1),'선장 통통','“첫 정거장은 누벨 왕립학당입니다. 다시 아스텔로 가려면 잠수정을 찾거나 지도를 열어요.”')}
+      <p>레벨, 기술과 장비는 이어집니다. 진행 중인 호위와 이어 달리기는 처음부터 다시 시작해요.</p>
+      ${btn('누벨 왕국으로 출항','dive',true,f.fighting||t.finale!==2)}`
+    case 'orb':return pearlShop(b)
+    case 'stars':return starPanel(b)
     case 'memory':{
       const m=memoryFor(f)
       return `${dialog(mini('rivals',p.student),m.title,'기억의 주인 · '+m.boss)}
@@ -178,7 +193,7 @@ export function worldPanel(kind,b){
       return `${photo('classphoto')}<div class="center"><h3>${b.student.name}, 아스텔 마법학교 졸업을 축하해요!</h3>
       <p>달걀콩의 서툰 울음, 풍차가 바람을 가르는 소리, 부두 끝에 찰싹거리는 물결. 잊고 있던 소리가 다시 모여 학교의 아침 종이 됩니다.</p></div>
       ${score(t)}<small>졸업 후에도 모험과 의뢰, 수호자 재도전, 마물 도감 수집을 계속할 수 있어요.</small>
-      ${btn('다시, 나만의 모험으로','close',true)}`
+      ${btn('제2권　·　누벨행 잠수정 찾기','walk-ferry',true)}${btn('다시, 나만의 모험으로','close')}`
     case 'hall':
       return `${photo('campus')}<h3>별빛 기숙사 · ${clockText(f.date)}</h3>
       <p>식당에서 재료를 요리하거나 아침까지 푹 쉬세요. 잠을 자면 체력과 마나가 회복돼요.</p>

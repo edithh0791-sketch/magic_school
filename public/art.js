@@ -1,8 +1,19 @@
 import { elements, locations, seeded, missions } from './events.js'
 export const art = {}
+const requested=new Map()
+function loadSheet(key){
+  if(!requested.has(key)){
+    const img=new Image()
+    img.src=globalThis.astelArt?.[key]||'art/'+key+'.webp'
+    requested.set(key,img.decode().then(()=>{art[key]=img}).catch(err=>{requested.delete(key);throw err}))
+  }
+  return requested.get(key)
+}
+export const preloadOcean=()=>Promise.all(['tide1','tide2','tide-city','tide-floor','tide-garden'].map(loadSheet))
 export async function preload() {
   await Promise.all(
     [
+      'tide-actors',
       'classphoto','rivals','noa-awake','isol-awake','theo-awake',
       'noa','isol','theo','knives','bard','cannon',
       'biome','landmarks','folk','wild','wild2','props','places','trees','terrain','boss','sena','ranger','sena-awake',
@@ -17,12 +28,7 @@ export async function preload() {
       'items',
       'spells',
       ...locations.map((l) => l.art),
-    ].map(async (key) => {
-      const img = new Image()
-      img.src = globalThis.astelArt?.[key] || 'art/' + key + '.webp'
-      await img.decode()
-      art[key] = img
-    })
+    ].map(loadSheet)
   )
 }
 export const PI = Math.PI,

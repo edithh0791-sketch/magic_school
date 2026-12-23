@@ -9,7 +9,7 @@ import { flags, gearDrop, fishNames } from './progress.js'
 const point=p=>({x:p.x,y:p.y})
 const full=(t,z)=>t.progress[z]>=regions[z].goal
 const closest=(p,list)=>list.reduce((a,b)=>!a||dist(a,p)>dist(p,b)?b:a,null)
-const names={memory:'기억',resident:'대화',cub:'구조',prof:'대화',way:'전이석',node:'채집',chick:'데려가기',mill:'풍차',student:'교대',alchemy:'연금술',box:'열기',fish:'낚시',sign:'지도',portal:'던전',school:'실습',tower:'작동',guard:'도전',rift:'월식의 틈',hall:'기숙사',pet:'쓰다듬기'}
+const names={ferry:'승선',memory:'기억',resident:'대화',cub:'구조',prof:'대화',way:'전이석',node:'채집',chick:'데려가기',mill:'풍차',student:'교대',alchemy:'연금술',box:'열기',fish:'낚시',sign:'지도',portal:'던전',school:'실습',tower:'작동',guard:'도전',rift:'월식의 틈',hall:'기숙사',pet:'쓰다듬기'}
 export const jobs=[
   {name:'포포의 식물 표본',desc:'들판의 재료를 8번 채집하세요.',goal:8,progress:t=>t.harvests,gold:90,reward:'회복 물약 3개',give:p=>p.potions=Math.min(99,p.potions+3)},
   {name:'물속의 별자리',desc:'서로 다른 지역의 물고기 3종을 낚으세요.',goal:3,progress:t=>flags(t.caught),gold:180,reward:'영웅 장화',give:p=>gearDrop(p,4,2,Math.random,2)},
@@ -45,6 +45,7 @@ export class Expedition {
     this.current=null
     this.lastSeal=0
   }
+  get areas(){return regions}
   get z(){return regionAt(this.b.hero)}
   get date(){return (510+this.t.time*2+this.t.offset)%1440}
   get canFinish(){return flags(this.t.seals)===8&&flags(this.t.exams)===3}
@@ -62,7 +63,7 @@ export class Expedition {
     this.cancel()
     this.clearBoss()
     const pos=revive?home:this.nav.nearest(t)
-    Object.assign(b.hero,pos,{hp:revive?b.hpMax:Math.min(t.hp||b.hpMax,b.hpMax),mp:revive?b.mpMax:t.mp,energy:t.energy,invincible:2})
+    Object.assign(b.hero,pos,{hp:revive?b.hpMax:Math.min(t.hp||b.hpMax,b.hpMax),mp:revive?b.mpMax:Math.min(t.mp,b.mpMax),energy:t.energy,invincible:2})
     this.cool=0
     this.truce=2
     this.pendingPanel=null
@@ -255,6 +256,8 @@ export class Expedition {
   reach(o){return o.size>175?141:108}
   available(o){
     const t=this.t
+    if(this.guardian)return false
+    if(o.kind==='ferry')return t.finale===2
     if(o.kind==='memory')return !this.guardian&&this.b.profile.student===o.student&&!!t.memories[o.student]
     if(o.kind==='box')return !t.boxes.includes(o.id)
     if(o.kind==='node')return !(t.gathered[o.id]>t.time)
@@ -317,7 +320,7 @@ export class Expedition {
     this.cancel()
     Object.assign(b.hero,this.nav.nearest({x:p.x,y:p.y+(z?86:0)}),{move:false,dash:0,invincible:2})
     b.companion(b.profile.pet)
-    b.fx=[];b.devices=[];b.projectiles=[];b.zones=[];b.target=null
+    b.fx=[];b.devices=[];b.projectiles=[];b.zones=[];b.flowers=[];b.target=null
     this.activeMobs()
     b.burst(b.hero,COLORS[z],156,'level')
     if(z&&!t.seals[z])t.tracking=z
@@ -334,7 +337,7 @@ export class Expedition {
     if(studentQuest)return studentQuest
     if(!t.enrolled)return entry(regions[0].title,'오르 교수와 대화하기',o.prof)
     if(t.finale===1)return entry('다시 울리는 종','오르 교수에게 마지막 악보 전하기',o.prof)
-    if(t.finale===2)return entry('별을 잇는 졸업생','교내 의뢰와 수집 도전하기',o.hall)
+    if(t.finale===2)return t.tide.fin===2?entry('별을 잇는 졸업생','교내 의뢰와 수집 도전하기',o.hall):entry('두 번째 편지','잠수정을 타고 누벨로 가기',o.ferry)
     if(!z||t.seals[z])z=this.next()
     if(!z){
       const stage=t.exams.findIndex(v=>!v)

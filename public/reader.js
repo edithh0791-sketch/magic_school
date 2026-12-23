@@ -1,6 +1,8 @@
 import {memories,memoryId} from './heirlooms.js'
 import {isChapter,chapterCount} from './chapters.js'
-import {episode,boons,decide,branchNames,decisionNames,secretAvailable} from './chronicle.js'
+import {districts} from './nouvel-atlas.js'
+import {seaSprite} from './sprites.js'
+import {episode,boons,decide,selected,branchNames,decisionNames,secretAvailable} from './chronicle.js'
 import {students} from './game.js'
 import {flags} from './progress.js'
 import {button as btn,row} from './ui.js'
@@ -9,7 +11,12 @@ import {villagers} from './residents.js'
 import {beastAtlas} from './sprites.js'
 export function scenesFor(kind,b,expedition){
   const t=b.profile.travel,k=flags(t.seals),z=expedition.lastSeal
+  const stamps=flags(t.tide.stamps)
+  const interludes=[3,6].map((count,i)=>stamps>=count?62+i:null)
   const chapters={
+    ferry:[44],arrival:[44,45],district:[45+expedition.current?.region],
+    stamp:[z+53,...interludes],chronometer:stamps===8?[62,63,64]:[],
+    tideVictory:[65],tideEnd:[65,66],
     memory:[memoryId(b.profile.student,0)],trial:[memoryId(b.profile.student,1)],heirloom:[memoryId(b.profile.student,2)],
     prologue:[0],chapter:[expedition.current?.region],
     seal:[z+8,...[2,5,8].map((count,i)=>k>=count?17+i:null)],
@@ -17,8 +24,8 @@ export function scenesFor(kind,b,expedition){
     finale:[24],graduation:[24,25]
   }
   if(!chapters[kind])return []
-  const unlocked=chapters[kind].filter(id=>Number.isInteger(id))
-  return unlocked.filter(id=>!t.chapters.includes(id)||(id>=17&&id<=19&&!t.decisions[id-17])||id===24&&!t.decisions[3])
+  const unlocked=chapters[kind].filter(isChapter)
+  return unlocked.filter(id=>!t.chapters.includes(id)||(id>=17&&id<=19&&!t.decisions[id-17])||id===24&&!t.decisions[3]||[62,63,65].includes(id)&&!selected(t,id===65?6:id-58))
 }
 export const artClass=i=>typeof i==='string'?'ill-'+i:'part'+(Math.floor(i/4)+1)+' cell'+i%4
 const portrait=voice=>{
@@ -26,7 +33,9 @@ const portrait=voice=>{
   if(idx>=0)return `<i class="voiceFace face${idx}"></i>`
   const rival=memories.findIndex(m=>m.boss===voice)
   if(rival>=0)return '<canvas class="voiceNpc" width="240" height="240" data-sprite="rivals '+rival+'"></canvas>'
-  if(voice==='리엔')return '<i class="voiceFace lien"></i>'
+  const keeper=districts.findIndex(d=>d.keeper===voice)
+  const oceanic=voice==='선장 통통'?['tide-actors',1]:voice==='미오'?['tide-actors',5]:voice==='리엔'?['tide-actors',0]:keeper>0?seaSprite(districts[keeper].boss):null
+  if(oceanic)return `<canvas class="voiceNpc" width="240" height="240" data-sprite="${oceanic.join(' ')}"></canvas>`
   const n=villagers.findIndex(k=>k&&k.name.endsWith(voice)&&voice)
   const z=bossNames.indexOf(voice)
   const i=voice==='아리아'?24:z>0?regions[z].boss:null
@@ -53,7 +62,7 @@ export class Reader{
     const mark=this.p.travel.bookmark
     if(!mark||!this.begin([mark.id,...mark.queue],mark.after))return false
     // Restore at most as far as the earliest unanswered decision.
-    const unanswered=this.chapter.pages.findIndex(page=>page.decision!==undefined&&!this.p.travel.decisions[page.decision])
+    const unanswered=this.chapter.pages.findIndex(page=>page.decision!==undefined&&!selected(this.p.travel,page.decision))
     this.index=Math.min(mark.index,unanswered<0?this.chapter.pages.length-1:unanswered)
     this.mark()
     return true
@@ -69,7 +78,7 @@ export class Reader{
   }
   get chapter(){return episode(this.p,this.id,this.p.travel.narrator[this.id],this.ending)}
   get page(){return this.chapter.pages[this.index]}
-  selection(n){return n===3&&this.ending?this.ending:this.p.travel.decisions[n]}
+  selection(n){return n===3&&this.ending?this.ending:selected(this.p.travel,n)}
   get needsChoice(){
     const key=this.page.decision
     return key!==undefined&&!this.selection(key)
@@ -81,6 +90,7 @@ export class Reader{
     return next
   }
   step(direction){
+    if(this.replay&&direction==='skip')return this.after
     if(direction==='back'){this.index=Math.max(0,this.index-1);return 'story'}
     if(this.needsChoice)return 'story'
     if(direction==='skip'){
@@ -125,20 +135,42 @@ export class Reader{
     </div>`
   }
 }
-export function library(p){
+export const shelve=id=>id>=44?2:id>=26?1:0
+const volumes=[
+  ['제1권','하늘바다의 여덟 종',9,26,'아스텔에서 오르 교수와 대화하세요. 여덟 지역의 전이석, 수호자와 세 실습 던전에 이야기가 숨어 있어요.'],
+  ['학생 외전','여섯 개의 기념품',12,18,'5레벨에 전직한 뒤 전직 창에서 학생 외전을 시작할 수 있어요. 학생마다 세 장의 이야기가 있습니다.'],
+  ['제2권','내일을 빌린 왕국',29,23,'졸업 후 학원 광장 남서쪽에서 잠수정을 타세요. 누벨의 여덟 역에 잃어버린 하루의 기록이 남아 있어요.']
+]
+export function chaptersIn(p,shelf){
+  const ids=p.travel.chapters.filter(id=>shelve(id)===shelf)
+  // Keep the order in which that player met the guardians. Personal stories follow their student.
+  return shelf===1?ids.sort((a,b)=>a-b):ids
+}
+export function library(p,shelf=shelve(p.travel.chapters.at(-1))){
   const t=p.travel
-  const choices=t.decisions.map((d,i)=>d?row(decisionNames[i][d-1],boons[i][d-1]):'').join('')
-  return `<div class="libraryTop illustration part3 cell1"><div><small>아스텔 마법학교</small><h3>하늘바다의 여덟 종</h3></div></div>
+  const [part,subtitle,art,total,hint]=volumes[shelf]
+  const ids=chaptersIn(p,shelf)
+  const choices=[...t.decisions,...t.tide.choices].map((d,i)=>d?row(decisionNames[i][d-1],boons[i][d-1]):'').join('')
+  const card=id=>{
+    const e=episode(p,id,t.narrator[id])
+    return `<button data-act="read-${id}"><i class="illustration ${artClass(e.art)}"></i>
+      <div><small>${e.volume}</small><strong>${e.title}</strong></div></button>`
+  }
+  const side=students.map(({name},i)=>{
+    const list=ids.filter(id=>Math.floor((id-26)/3)===i)
+    return `<div class="volumeRow"><i class="voiceFace face${i}"></i><div><small>${name} 외전　·　${list.length} / 3</small><h3>${memories[i].title}</h3></div>
+      ${list.length?btn('이어 읽기','anthology-'+i):''}</div>
+      ${list.length?'<div class="chapters">'+list.map(card).join('')+'</div>':''}`
+  }).join('')
+  return `<div class="libraryTop illustration ${artClass(art)}"><div><small>${part}　·　${ids.length} / ${total}</small><h3>${subtitle}</h3></div></div>
+    <div class="split shelves">${volumes.map(([label,,,size],i)=>btn(label+'　'+chaptersIn(p,i).length+'/'+size,'shelf-'+i,i===shelf)).join('')}</div>
+    ${ids.length&&shelf!==1?btn('처음부터 이어 읽기　·　'+ids.length+'장','anthology',true):''}
+    ${ids.length<total?'<small>'+hint+'</small>':''}
+    ${shelf===1?side:'<div class="chapters">'+ids.map(card).join('')+'</div>'}
+    ${shelf===0&&t.finale?`<h3>결말　·　${flags(t.endings)} / 3</h3>
+      ${branchNames.map((title,i)=>t.endings[i]?btn('제'+(i+1)+' 결말　·　'+title+'　다시 보기','ending-'+(i+1)):row('제'+(i+1)+' 결말','???')).join('')}
+      ${t.finale===2?'<small>월식의 틈에서 하늘고래에게 다시 도전하면 결말을 새로 고를 수 있어요.</small>':''}`:''}
+    ${choices?'<details class="record decisionsLog"><summary>나의 선택</summary>'+choices+'</details>':''}
     ${row('만난 이야기',t.chapters.length+' / '+chapterCount)}
-    ${!t.chapters.length?'<p>오르 교수와 대화하면 이야기가 시작돼요. 이곳에서 읽은 장면을 다시 볼 수 있습니다.</p>':''}
-    ${choices}
-    <div class="chapters">${t.chapters.map(id=>{
-      const e=episode(p,id,t.narrator[id])
-      return `<button data-act="read-${id}"><i class="illustration ${artClass(e.art)}"></i>
-        <div><small>${e.volume}</small><strong>${e.title}</strong></div></button>`
-    }).join('')}</div>
-    <h3>결말　·　${flags(t.endings)} / 3</h3>
-    ${branchNames.map((title,i)=>t.endings[i]?btn('제'+(i+1)+' 결말　·　'+title+'　다시 보기','ending-'+(i+1)):row('제'+(i+1)+' 결말','???')).join('')}
-    ${t.finale===2?'<small>월식의 틈에서 하늘고래에게 다시 도전하면 결말을 새로 고를 수 있어요.</small>':''}
     ${btn('마법 일지','log')}`
 }

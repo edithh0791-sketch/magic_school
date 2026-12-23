@@ -1,3 +1,5 @@
+import {availableSP,spentStars} from './constellation.js'
+import {oceanData} from './nouvel-atlas.js'
 import {chapterCount,isChapter,bookmark} from './chapters.js'
 import {W,H,home,regions} from './atlas.js'
 import {pick} from './events.js'
@@ -5,7 +7,7 @@ export const flags = (list) => list.filter(Boolean).length
 export const categories=['교복','브로치','장화']
 export const rarities=['일반','희귀','영웅','전설']
 export const origins=['새내기','바람꽃','복사꽃','물거품','단풍잎','반딧불','눈송이','황금빛','잿불','별바다']
-export const remainingSP=p=>p.level-1+flags(p.travel.seals)+flags(p.travel.exams)-p.travel.skills[p.student].reduce((a,b)=>a+b,0)
+export const remainingSP=availableSP
 export function learn(p,i){
   const skills=p.travel.skills[p.student]
   if(remainingSP(p)<=0||skills[i]>=5||!(i>=0&&i<4))return false
@@ -52,11 +54,17 @@ export function travelData(data,p){
   const seals=list(9,i=>i>0&&t.seals?.[i]===true)
   const visited=list(9,i=>!i||seals[i]||t.visited?.[i]===true)
   const exams=list(3,i=>i<p.unlocked||t.exams?.[i]===true)
-  const spent=p.level-1+flags(seals)+flags(exams)
+  const spent=p.level-1+flags(seals)+flags(exams)+Number(t.tide?.fin===2)
   const skills=list(6,i=>{
     const rank=list(4,k=>integer(t.skills?.[i]?.[k],5))
     return rank.reduce((a,b)=>a+b,0)>spent?[0,0,0,0]:rank
   })
+  const stars=list(6,i=>{
+    const tree=list(6,k=>p.level>=10?integer(t.stars?.[i]?.[k],10):0)
+    return spentStars(tree)+skills[i].reduce((a,b)=>a+b,0)<=spent?tree:[0,0,0,0,0,0]
+  })
+  const runes=list(6,i=>t.finale===2?integer(t.runes?.[i],3):0)
+  const socket=Array.isArray(t.socket)?[...new Set(t.socket.filter(i=>Number.isInteger(i)&&runes[i]))].slice(0,2):[]
   const bag=Array.isArray(t.bag)?t.bag.slice(0,36).map(validItem).filter(Boolean):[]
   const time=bound(t.time,1e10)
   const gathered={}
@@ -68,6 +76,8 @@ export function travelData(data,p){
   const progress=list(9,i=>seals[i]?regions[i].goal:integer(t.progress?.[i],regions[i].goal||0))
   if(progress[6]<3&&!bound(t.timer,40))progress[6]=0
   return {
+    stars,runes,socket,
+    tide:oceanData(t.tide,t.finale===2),
     x:bound(t.x,W,home.x),y:bound(t.y,H,home.y),time,offset:bound(t.offset,1440),
     hp:bound(t.hp,10000),mp:bound(t.mp,300,150),energy:bound(t.energy,100),
     decisions:list(4,i=>integer(t.decisions?.[i],i===3?3:2)),

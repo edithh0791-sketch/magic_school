@@ -63,6 +63,21 @@ function roadPath(c,road,texture){
     c.strokeStyle=color
     c.stroke()
   }
+  if(road.rail){
+    c.lineCap='butt'
+    c.lineWidth=112
+    c.setLineDash([18,21])
+    c.strokeStyle='#6d4033'
+    c.stroke()
+    c.strokeStyle='#f8d484'
+    c.setLineDash([])
+    c.lineWidth=9
+    for(const offset of [-34,34]){
+      c.beginPath()
+      for(const p of road.points)c.lineTo(p.x,p.y+offset)
+      c.stroke()
+    }
+  }
   c.restore()
 }
 function pond(c,p,water){
@@ -108,6 +123,15 @@ export class Ground{
   constructor(world){
     this.world=world
     this.cache=new Map()
+    if(world.ocean){
+      const water=(tile,filter)=>pattern(art['tide-floor'],tile,432,342,filter)
+      this.stone=water(1)
+      this.earth=water(1,'brightness(.89) saturate(.65) hue-rotate(10deg)')
+      this.water=water(2)
+      this.base=[water(0),water(3,'hue-rotate(220deg) saturate(.68)'),water(3),water(0,'hue-rotate(38deg) brightness(.78)'),water(0,'hue-rotate(111deg) saturate(.85)'),this.water,water(0,'saturate(.54) brightness(1.2)'),water(1,'sepia(.69) saturate(1.64) brightness(.68)'),water(2,'hue-rotate(56deg) brightness(.79)')]
+      this.tint=['#00b4a826','#ffa5704d','#246d4244','#7093d544','#ffacd24a','#35568f43','#6df9fe47','#d1864547','#5c409733']
+      return
+    }
     const tex=(...args)=>pattern(art.terrain,...args)
     this.stone=tex(1,438,290)
     this.earth=tex(2,530,416)
@@ -148,7 +172,7 @@ export class Ground{
         c.globalAlpha=1
       }
     }
-    grassDetails(c,x,y,z)
+    grassDetails(c,x,y,this.world.ocean?7:z)
     for(const path of this.world.roads)if(path.points.some(p=>near(p,185)))roadPath(c,path,this.earth)
     for(const reg of regions)if(near(reg,294)){
       if(reg===regions[0])continue

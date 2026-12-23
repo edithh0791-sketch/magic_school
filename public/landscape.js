@@ -2,9 +2,11 @@ import {Ground} from './ground.js'
 import {W,H,dist,COLORS} from './atlas.js'
 import {clamp} from './game.js'
 import {oval,star,glow,seal,TAU} from './art.js'
-import {beastAtlas,sprite,shadow,label} from './sprites.js'
+import {seaSprite,beastAtlas,sprite,shadow,label} from './sprites.js'
 import {seeded} from './events.js'
-const icons={prof:['campus-sprites',1],alchemy:['campus-sprites',0],student:['campus-sprites',2],
+const icons={lien:['tide-actors',0],captain:['tide-actors',1],port:['tide-actors',3],ferry:['tide-actors',3],
+  chronometer:['tide-actors',4],orb:['tide-garden',3],shell:['tide-garden',3],
+  prof:['campus-sprites',1],alchemy:['campus-sprites',0],student:['campus-sprites',2],
   way:['places',4],guard:['props',6],rift:['props',6],portal:['props',6],school:['props',6],
   box:['props',7],tower:['props',4],mill:['props',11],sign:['props',5],hall:['landmarks',8]}
 const rand=seeded(9263)
@@ -77,11 +79,12 @@ function drawObject(c,f,o,active,quest,t){
   const pulse=Math.sin(t*3+x*.13)
   const dy=kind==='pet'||kind==='chick'?Math.max(0,pulse)*6:0
   const h=size*(o.npc<3?1+pulse*.015:1)
-  const img=kind==='memory'?['rivals',o.student]:kind==='resident'?['folk',o.region-1]:kind==='cub'?['folk',5]:kind==='node'?['campus-sprites',o.npc]:o.type!==undefined?[beastAtlas(o.type),o.type%12]:icons[kind]
+  const oceanImage=kind==='ward'?seaSprite(o.creature):kind==='task'?(o.region===7?['tide-actors',2]:o.region===5&&o.order===0?seaSprite(14):o.region===8?['tide-actors',4]:o.region===1?['props',4]:['tide-garden',o.region-1]):kind==='way'&&f.ocean?['tide-actors',2]:null
+  const img=oceanImage|| (kind==='memory'?['rivals',o.student]:kind==='resident'?['folk',o.region-1]:kind==='cub'?['folk',5]:kind==='node'?['campus-sprites',o.npc]:o.type!==undefined?[beastAtlas(o.type),o.type%12]:icons[kind])
   shadow(c,x,y,size*.46)
   if(active||quest)oval(c,x,y,Math.min(99,size*.58),19,active?'#74fff65d':'#ffe27f5d',active?'#eaffff':'#fff8ac',3)
-  const way=kind==='way',lit=way?f.t.visited[o.region]:kind==='tower'&&f.t.progress[o.region]>o.order
-  if(way||kind==='guard'||kind==='rift'||kind==='portal'){
+  const way=kind==='way',lit=way?(f.ocean?f.sea.visited:f.t.visited)[o.region]:kind==='tower'&&f.t.progress[o.region]>o.order
+  if(way||kind==='ward'||kind==='chronometer'||kind==='guard'||kind==='rift'||kind==='portal'){
     c.save()
     c.translate(x,y);c.scale(1,.44)
     seal(c,0,0,h*.68,t*.42,lit?'#9affff':'#ffe2aa')
@@ -93,13 +96,13 @@ function drawObject(c,f,o,active,quest,t){
     glow(c,x,y-h*.64,79,way?'#8affff96':'#ffe785d3')
     for(let j=0;j<8;j++)star(c,x+Math.sin(j*31+t)*41,y-((t*44+j*51)%h),3+2*Math.sin(t+j),'#fbffff')
   }
-  if(kind==='box'||kind==='node'){
+  if(kind==='box'||kind==='node'||kind==='shell'){
     star(c,x+h*.24,y-h+4,10+pulse*4,'#fdffbe',4,t*.25)
     star(c,x+h*.24,y-h+4,6,'#fff')
   }
-  if(!(active||quest||['prof','resident','memory','cub','alchemy','student','portal','school','hall','guard','rift','way','fish','chick','tower'].includes(kind)))return
+  if(!(active||quest||['ferry','lien','captain','port','chronometer','orb','task','ward','prof','resident','memory','cub','alchemy','student','portal','school','hall','guard','rift','way','fish','chick','tower'].includes(kind)))return
   const baseline=y-h-17
-  const name=kind==='way'&&!lit?'잠든 전이석':o.name
+  const name=kind==='way'&&!lit?f.ocean?'잠든 역':'잠든 전이석':o.name
   label(c,name,x,baseline,19,active?'#9effff':quest?'#ffef81':'#fff9dc','#3e2a32')
   if(quest)questMark(c,x,baseline-46,t)
   else if(kind==='resident'&&f.t.favors[o.region]!==2){
@@ -162,7 +165,8 @@ export class Landscape{
     if(o.art)drawProp(c,f,o,t,this.night)
     else if(o===f.follower){
       shadow(c,o.x,o.y,31)
-      sprite(c,'wild',0,o.x,o.y-Math.abs(Math.sin(t*6))*8,67,f.b.hero.face===1)
+      if(f.ocean)sprite(c,'tide2',2,o.x,o.y-11-Math.sin(t*3)*8,85,f.b.hero.face===1)
+      else sprite(c,'wild',0,o.x,o.y-Math.abs(Math.sin(t*6))*8,67,f.b.hero.face===1)
     }else drawObject(c,f,o,this.hover===o||o===this.near||o===f.guide,o===this.quest,t)
   }
   finish(c,f,t){
@@ -175,6 +179,12 @@ export class Landscape{
       glow(c,f.b.hero.x,f.b.hero.y-18,300,'#fffdb324')
     }
     for(const [x,y,s,a] of air){
+      if(f.ocean){
+        const p=left+(x*vw+Math.sin(t*.7+a)*17+vw)%vw,q=top+vh-((y*vh+t*(18+50*s))%vh)
+        oval(c,p,q,3+s*7,3+s*7,'#9affec16','#caefff77',1.3)
+        oval(c,p-1,q-2-s*3,1.2+s,1+s,'#e8feffae')
+        continue
+      }
       const falling=z===6||z===2||z===4
       const u=left+((x*vw+t*(9+s*23))%vw)+Math.sin(t+a)*11
       const v=top+((y*vh+t*(15+s*(falling?57:19)))%vh)

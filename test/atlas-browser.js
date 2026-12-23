@@ -45,6 +45,16 @@ try{
       renderer.draw(b,null)
       f.clearBoss()
     }
+    const {rivalBattle}=await import('./heirlooms.js')
+    for(let student=0;student<6;student++){
+      b.profile.student=b.hero.student=student
+      f.t.memories[student]=2
+      const site=f.byId['memory'+student]
+      Object.assign(b.hero,{x:site.x,y:site.y})
+      if(!rivalBattle(f))throw new Error('missing rival')
+      renderer.draw(b,null)
+      f.clearBoss()
+    }
     const {promote}=await import('./classes.js')
     for(let student=0;student<6;student++){
       b.profile.student=student
@@ -78,11 +88,52 @@ try{
     if(!f.challenge(9))throw new Error('rift not open')
     guardianMove(f,f.guardian);guardianMove(f,f.guardian)
     renderer.draw(b,null)
+    f.clearBoss()
+    f.t.finale=2
+    const {swapRealm}=await import('./nouvel.js')
+    const {preloadOcean}=await import('./art.js')
+    const {tidePattern}=await import('./tide-patterns.js')
+    await preloadOcean()
+    const sea=swapRealm(f,true)
+    sea.enter()
+    sea.sea.joined=true
+    sea.sea.visited.fill(true)
+    for(const [i,r] of sea.areas.entries()){
+      if(!sea.warp(i))throw new Error('cannot warp')
+      for(const time of [0,111,366]){
+        sea.t.time=time
+        renderer.draw(b,null)
+      }
+      themes.push(sea.z)
+      if(!i)continue
+      sea.sea.steps[i]=r.goal
+      sea.current=sea.byId['ward'+i]
+      for(let k=0;k<3;k++){
+        const mob=sea.all.find(e=>e.wild===(i-1)*3+k)
+        Object.assign(b.hero,mob.home)
+        sea.activeMobs()
+        renderer.draw(b,null)
+      }
+      Object.assign(b.hero,{x:sea.current.x,y:sea.current.y})
+      if(!worldPanel('ward',b).includes('수호자')||!sea.challenge(i))throw new Error('missing ward')
+      tidePattern(sea,sea.guardian)
+      renderer.draw(b,null)
+      sea.clearBoss()
+    }
+    sea.sea.stamps.fill(true,1)
+    const door=sea.byId.chronometer
+    Object.assign(b.hero,{x:door.x,y:door.y})
+    if(!sea.challenge(9))throw new Error('missing final encounter')
+    for(let i=0;i<3;i++){tidePattern(sea,sea.guardian);renderer.draw(b,null)}
+    sea.clearBoss()
+    const again=swapRealm(sea,false,f.map)
+    again.enter()
+    renderer.draw(b,null)
     return themes
   })
-  assert.deepEqual(result,[0,1,2,3,4,5,6,7,8])
+  assert.deepEqual(result,[0,1,2,3,4,5,6,7,8,0,1,2,3,4,5,6,7,8])
   assert.deepEqual(errors,[])
-  console.log('Canvas · all biomes in sunlight, dusk and night, six students, twelve classes, special effects and nine guardian battles passed')
+  console.log('Canvas · all biomes in sunlight, dusk and night, six students, twelve classes, special effects and twenty-four major battles passed')
 }finally{
   await browser.close()
   server.close()

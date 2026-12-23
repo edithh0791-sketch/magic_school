@@ -39,6 +39,7 @@ export function deviceStep(b,dt){
 }
 export function activate(b,i,s,target){
   const h=b.hero,p=b.profile,t=p.travel
+  const damage=s.power*(1+(i===7?b.stars[0]*.06:b.stars[1]*.07))
   const color=discipline(p).color,center=s.hero||s.mode==='cut'?h:target
   if(target){
     h.face=target.x<h.x?-1:1
@@ -48,13 +49,13 @@ export function activate(b,i,s,target){
     t.training[p.student]=Math.min(practiceNeeded,t.training[p.student]+1)
     b.notify('save')
   }
-  if(s.mode==='shots')volley(b,target,s.n,s.power,s.ice?'ice':'spark',s.r,{color})
+  if(s.mode==='shots')volley(b,target,s.n,damage,s.ice?'ice':'spark',s.r,{color})
   else if(s.mode==='turret'){
     for(let j=0;j<(s.copies||1);j++){
       const a=j*tau/(s.copies||1),r=s.copies?116:66
-      turret(b,{x:h.x+Math.cos(a)*r,y:h.y+Math.sin(a)*r},s.n,s.power,color,s.r)
+      turret(b,{x:h.x+Math.cos(a)*r,y:h.y+Math.sin(a)*r},s.n,damage,color,s.r)
     }
-  }else pulse(b,center,s.n,s.power,s.r,color,s.mode==='cut'?.195:s.mode==='area'?.33:.72,s)
+  }else pulse(b,center,s.n,damage,s.r,color,s.mode==='cut'?.195:s.mode==='area'?.33:.72,s)
   if(s.heal)b.heal(s.heal)
   if(s.mana)h.mp=b.mpMax
   if(s.guard)h.invincible=Math.max(h.invincible,s.guard)
