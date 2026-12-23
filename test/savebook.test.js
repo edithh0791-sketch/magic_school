@@ -63,3 +63,18 @@ test('If backup cannot be committed the active game stays intact',()=>{
   assert.equal(s.active,0)
   assert.equal(new SaveBook(null).save(a,preferences()),false)
 })
+
+test('Importing on the admission screen preserves recovery and never presents a fictitious save',()=>{
+  const s=new SaveBook(memory()),a=loadProfile({student:4,level:5}),b=loadProfile({student:5,level:7})
+  s.save(a,preferences())
+  s.stage(exportProfile(b))
+  assert.deepEqual(s.restore(a,preferences()),b)
+  const blank=s.switchTo(1)
+  const empty=s.html('saves',blank,true)
+  assert.doesNotMatch(empty,/파일로 저장|플레이 중|루미/)
+  assert.match(empty,/입학 화면으로/)
+  s.stage(exportProfile(b))
+  assert.doesNotMatch(s.html('restore',blank,true),/루미|교체/)
+  assert.deepEqual(s.restore(null,preferences()),b)
+  assert.deepEqual(s.read(-1).profile,a)
+})

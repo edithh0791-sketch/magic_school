@@ -37,6 +37,21 @@ async function pageFor(width, height, hasTouch = false) {
   page.setDefaultTimeout(12000)
   await page.goto(url)
   await page.waitForSelector('#hud')
+  await page.waitForSelector('.admitButton')
+  await page.evaluate(()=>document.fonts.ready)
+  await shot(page,hasTouch?'opening-phone':'opening')
+  if(hasTouch){
+    await page.tap('[data-act=pickStudent-2]')
+    assert.match(await page.innerText('.admitBio'),/세나/)
+    await page.tap('[data-act=pickStudent-0]')
+    await page.tap('.admitButton')
+  }else{
+    await page.keyboard.press('ArrowRight')
+    assert.match(await page.innerText('.admitBio'),/카엘/)
+    await page.keyboard.press('ArrowLeft')
+    await page.keyboard.press('Enter')
+  }
+  await page.waitForSelector('#veil',{state:'hidden'})
   return page
 }
 async function shot(page, name) {
@@ -197,6 +212,7 @@ try {
   )
   await offline.goto('http://127.0.0.1/Astel.html')
   await offline.waitForSelector('#hud')
+  await offline.click('.admitButton')
   await shot(offline, 'standalone')
   await offline.keyboard.press('t')
   await offline.click('[data-act=stage-0]')

@@ -18,7 +18,7 @@ export function roster(b){
         <strong>${roleHints[i]}</strong><p>${studentBios[i]}</p>
         ${btn(i===p.student?'선택 중':'교대','swap-'+i,true,i===p.student)}</article>`
     }).join('')}</div>
-    <div class="split">${btn('마법서','book')}${btn('전직','career')}</div>`
+    <div class="split">${btn('학생 명부','admission')}${btn('마법서','book')}${btn('전직','career')}</div>`
 }
 export function unlockedSkills(p){
   const spec=discipline(p),id=classId(p)

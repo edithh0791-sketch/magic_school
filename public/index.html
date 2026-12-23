@@ -78,7 +78,15 @@
       <div id="xp"><span></span><b></b></div>
       <div id="tooltip" hidden></div>
     </div>
-    <div id="loading">✦　아스텔 마법학교　✦</div>
+    <div id="loading" role="status">
+      <div class="arrival">
+        <div aria-hidden="true">✦</div>
+        <b>아스텔 마법학교</b>
+        <h2>별의 악보</h2>
+        <progress id="preload" aria-label="삽화 준비" value="0" max="1"></progress>
+        <p id="address">입학 편지를 펼치고 있어요</p>
+      </div>
+    </div>
     <input id="savefile" type="file" accept=".json,application/json" hidden>
     <div id="veil" hidden>
       <section id="panel" role="dialog" aria-modal="true" aria-labelledby="heading" tabindex="-1"></section>

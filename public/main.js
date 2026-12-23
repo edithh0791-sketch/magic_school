@@ -1,3 +1,4 @@
+import {admission} from './admission.js'
 import {barrierActive,changeDifficulty} from './combat-rules.js'
 import {liquidate,outfit,temper,tailor,setBadge} from './equipment.js'
 import {advanceSong,showSong,keys as pianoKeys,startSong,oceanGame} from './tidal-games.js'
@@ -36,6 +37,7 @@ let storage
 try{storage=localStorage}catch{}
 const saves=new SaveBook(storage)
 const data=saves.read()
+let fresh=!data,selectedStudent=data?.profile.student??0
 const profile=data?.profile||loadProfile()
 const prefs=preferences(data?.prefs,matchMedia('(prefers-reduced-motion:reduce)').matches)
 if (globalThis.astelArt) prefs.ai = false
@@ -76,6 +78,7 @@ let ready = false,
   bannerTime = 0,
   forecastTime = 0
 function save() {
+  if(fresh)return true
   expedition.checkpoint()
   if(saves.save(profile,prefs))return true
   const problem='자동 저장에 실패했어요. 설정에서 파일로 저장해 주세요.'
@@ -212,6 +215,7 @@ function enterWorld(home=false) {
 function visit(kind) {
   if(b.sky&&kind==='quest'&&guideLesson(b))return
   if(b.sky&&['map','school','quest'].includes(kind))kind='railInfo'
+  if(kind==='admission')selectedStudent=profile.student
   if(kind==='postal'&&!b.field){banner('필드에서 우편함을 열 수 있어요.');return}
   if(kind==='student'&&!b.field){banner('필드에서 학생을 교대할 수 있어요.');return}
   if(kind==='map'&&!b.field)kind='school'
@@ -460,7 +464,7 @@ function open(kind) {
   panel.dataset.page=kind
   if(kind==='library')reader.shelf??=shelve(profile.travel.chapters.at(-1))
   if(kind==='map'&&!Number.isInteger(expedition.selection))expedition.selection=expedition.z
-  panel.innerHTML = kind==='story'?reader.html():`<header><h2 id="heading">${titles[kind]}</h2>${locked ? '' : '<button class="close" data-act="close" aria-label="닫기">×</button>'}</header><div class="content">${['saves','restore'].includes(kind)?saves.html(kind,profile):panelHTML(kind, b, prefs, director, logs, nextStage, {shelf:reader.shelf,trade,railResult})}</div>`
+  panel.innerHTML = kind==='admission'?admission(profile,selectedStudent,fresh):kind==='story'?reader.html():`<header><h2 id="heading">${titles[kind]}</h2>${locked ? '' : '<button class="close" data-act="close" aria-label="닫기">×</button>'}</header><div class="content">${['saves','restore'].includes(kind)?saves.html(kind,profile,fresh):panelHTML(kind, b, prefs, director, logs, nextStage, {shelf:reader.shelf,trade,railResult,fresh})}</div>`
   if(kind==='map'&&expedition.ocean)setText($('heading'),'누벨 해저 지도')
   if(kind==='journey'&&expedition.ocean)setText($('heading'),'내일을 빌린 왕국')
   if(kind==='guide'&&expedition.ocean)setText($('heading'),'바다 마물과 항해 수첩')
@@ -488,6 +492,10 @@ function close() {
 }
 function dismiss() {
   if(modal==='story'){turn('skip');return}
+  if(fresh&&modal!=='crossing'){
+    if(modal!=='admission')open('admission')
+    return
+  }
   if (!['railChoice','railLoss','boarding','choice', 'lost', 'won','rescue','crossing'].includes(modal)) close()
 }
 $('hud').addEventListener('click', (e) => {
@@ -547,15 +555,29 @@ $('veil').onclick = (e) => {
     case 'campus':
       enterWorld(true)
       break
+    case 'pickStudent':
+      if(modal==='admission'&&profile.travel.skills[Number(key)]){
+        selectedStudent=Number(key)
+        open('admission')
+      }
+      break
+    case 'modeSelect':
+      if(fresh&&changeDifficulty(b,Number(key)))open('admission')
+      break
+    case 'admit':
     case 'swap':
+      if(verb==='admit'&&modal!=='admission')return
       if(b.field?.fighting){close();banner('전투가 끝난 뒤 교대해 주세요');return}
       if(!b.field||!Number.isInteger(Number(key))||!b.profile.travel.skills[Number(key)])return
+      if(!fresh&&profile.student===Number(key)){close();return}
+      if(fresh)fresh=false
       profile.travel.followMemory=false
       const health=b.hero.hp/b.hpMax
       profile.student = Number(key)
       b.hero.hp=b.hpMax*health
       save()
       enterWorld()
+      hud()
       banner(b.student.name + ' · ' + b.student.job)
       break
     case 'craft':
@@ -619,6 +641,20 @@ const casts = ['KeyZ', 'KeyQ', 'KeyE', 'KeyR', 'KeyF', 'Space', 'Digit1','KeyC',
 window.addEventListener('keydown', (e) => {
   if (e.ctrlKey || e.altKey || e.metaKey || !ready) return
   if (!e.repeat) sound.unlock()
+  if(modal==='admission'){
+    if(['ArrowLeft','ArrowRight'].includes(e.code)){
+      e.preventDefault()
+      if(!e.repeat){
+        selectedStudent=(selectedStudent+(e.code==='ArrowLeft'?5:1))%6
+        sound.play('click')
+        open('admission')
+      }
+    }else if((e.code==='Enter'||e.code==='Space')&&!e.target.closest?.('button')){
+      e.preventDefault()
+      if(!e.repeat)document.querySelector('.admitButton').click()
+    }else if(e.code==='Escape'&&!fresh)dismiss()
+    return
+  }
   if(modal==='story'&&['Space','Enter','ArrowLeft','ArrowRight','Digit1','Digit2','Digit3'].includes(e.code)){
     e.preventDefault()
     if(!e.repeat){
@@ -818,13 +854,15 @@ async function loadSave(p,newAdventure=false){
     return
   }
   Object.assign(profile,p)
+  fresh=newAdventure
+  selectedStudent=p.student
   railResult=null
   reader.shelf=undefined
   await restoreWorld()
   saves.issue=''
   saves.pending=null
   resumeSession()
-  if(newAdventure&&!modal)open('student')
+  if(newAdventure&&!modal)open('admission')
 }
 $('savefile').onchange=async(e)=>{
   const file=e.target.files[0]
@@ -889,9 +927,17 @@ async function sail(undersea){
   }
 }
 try {
-  await preload()
-  if(needsSeaArt())await restoreWorld()
+  await preload((done,total)=>{
+    $('preload').max=total
+    $('preload').value=done
+    $('address').textContent='마법학교를 불러오고 있어요　'+Math.floor(done/total*100)+'%'
+  })
+  if(needsSeaArt()){
+    $('address').textContent='여행 기록을 펼치고 있어요'
+    await restoreWorld()
+  }
   resumeSession()
+  if(fresh)open('admission')
   $('loading').hidden = true
   $('hud').hidden = false
   ready = true
@@ -1025,7 +1071,7 @@ function worldAction(verb,key){
       saves.pending=saves.read(-1)?.profile
       if(saves.pending)open('restore')
       break
-    case 'applysave':if(modal==='restore')loadSave(saves.restore(profile,prefs));break
+    case 'applysave':if(modal==='restore')loadSave(saves.restore(fresh?null:profile,prefs));break
     case 'prev':case 'next':case 'skip':case 'decision':
       turn(verb,i)
       break

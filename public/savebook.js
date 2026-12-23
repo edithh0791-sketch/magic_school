@@ -67,32 +67,32 @@ export class SaveBook{
     if(!this.pending)return
     try{
       // Refuse to replace a save if it cannot be backed up.
-      this.storage.setItem(backupKey,JSON.stringify({profile:current,prefs}))
+      if(current)this.storage.setItem(backupKey,JSON.stringify({profile:current,prefs}))
       if(!this.save(this.pending,prefs))return
       const next=this.pending
       this.pending=null
       return next
     }catch{return}
   }
-  html(kind,p){
+  html(kind,p,fresh=false){
     if(kind==='restore'&&this.pending){
       return `<h3>기록 ${this.active+1}번에 불러올까요?</h3>
-      <div class="record"><small>현재 기록</small>${summary(p)}</div>
+      ${fresh?'':`<div class="record"><small>현재 기록</small>${summary(p)}</div>`}
       <div class="record"><small>불러올 기록</small>${summary(this.pending)}</div>
-      <p>현재 기록은 복구함에 남아요. 복구함에는 가장 최근에 교체한 기록 한 개만 보관됩니다.</p>
-      <div class="split">${btn('취소','saves')}${btn('교체하고 시작','applysave',true)}</div>`
+      ${fresh?'': '<p>현재 기록은 복구함에 남아요. 복구함에는 가장 최근에 교체한 기록 한 개만 보관됩니다.</p>'}
+      <div class="split">${btn('취소','saves')}${btn(fresh?'불러와서 시작':'교체하고 시작','applysave',true)}</div>`
     }
     return `<p>${hint}</p>
       ${this.issue?'<small class="special" role="alert">'+this.issue+'</small>':''}
       ${slots.map(i=>{
-        const selected=i===this.active,data=selected?p:this.read(i)?.profile
-        return `<div class="line"><div><small>기록 ${i+1}${selected?' · 플레이 중':''}</small>${data?summary(data):'빈 기록'}</div>${btn(selected?'사용 중':data?'이어서':'새 모험','slot-'+i,!selected,selected||!this.storage)}</div>`
+        const selected=i===this.active,data=selected&&!fresh?p:this.read(i)?.profile
+        return `<div class="line"><div><small>기록 ${i+1}${selected&&!fresh?' · 플레이 중':''}</small>${data?summary(data):'빈 기록'}</div>${btn(selected?(fresh?'선택됨':'사용 중'):data?'이어서':'새 모험','slot-'+i,!selected,selected||!this.storage)}</div>`
       }).join('')}
       ${row('현재 기록',this.active+1+'번')}
-      <div class="split">${btn('파일로 저장','export',true)}${btn('파일 불러오기','import')}</div>
+      <div class="split">${fresh?'':btn('파일로 저장','export',true)}${btn('파일 불러오기','import',fresh)}</div>
       <small>게임 파일에 계정 정보는 들어가지 않아요. 파일은 브라우저에서 읽으며 서버로 보내지 않습니다.</small>
       ${this.read(-1)?btn('복구함 열기','backup'):''}
-      ${btn('설정으로','settings')}`
+      ${fresh?btn('입학 화면으로','close'):btn('설정으로','settings')}`
   }
 }
 export function downloadProfile(p){
