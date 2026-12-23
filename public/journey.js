@@ -1,3 +1,4 @@
+import {layerControls,mapPin} from './worldmap.js'
 import {trainButton} from './rail-panel.js'
 import {modeButton} from './trial-panel.js'
 import {starPanel,pearlShop} from './constellation.js'
@@ -42,13 +43,13 @@ function map(f){
   const sites=f.map.objects.filter(o=>o.region===z&&
     ['memory','resident','ferry','prof','student','alchemy','hall','school','portal','guard','fish','rift','mill'].includes(o.kind)&&f.available(o))
   return `<div class="maplayout"><div>
-    <div class="chart"><canvas id="chart" width="900" height="675" aria-label="지도에서 목적지를 선택하세요"></canvas>
+    <div class="chart ${f.zoomed?'zoomed':''}"><canvas id="chart" width="900" height="675" aria-label="지도에서 목적지를 선택하세요"></canvas>
     ${zoneOrder.map(i=>`<button class="pin ${i===z?'chosen':''} ${t.visited[i]?'lit':''}" data-act="pin-${i}" style="left:${regions[i].x/W*100}%;top:${regions[i].y/H*100}%">${t.seals[i]?'♪ ':t.visited[i]?'◆ ':''}${regions[i].name}</button>`).join('')}
-    ${pin?`<i class="flag" style="left:${pin.x/W*100}%;top:${pin.y/H*100}%">✦</i>`:''}</div>
-    <small>파란 별은 내 위치, 금빛 별은 다음 목표예요. 지도의 빈 땅을 누르면 목적지를 정할 수 있어요.</small>
+    ${mapPin(f)}</div>
+    ${layerControls(f)}
     </div>
     <aside class="mapInfo"><div><h3>${reg.name}</h3><small>${z?'권장 Lv. '+reg.rank+'　·　'+(t.seals[z]?'악보 복원':t.visited[z]?'전이석 활성화':'미발견'):'귀환 지점　·　실습 '+dungeons+' / 3'}</small></div>
-    ${pin?btn('표시한 곳으로 걷기 · '+distances(b,pin),'walkpin',true):''}
+    ${pin?btn((pin.name||'표시한 곳')+'까지 걷기 · '+distances(b,pin),'walkpin',true):''}
     ${btn(!t.visited[z]?'전이석까지 걷기 · '+distances(b,way):f.fighting?'전투 중에는 전이 불가':z?'전이석으로 순간이동':'학원으로 귀환',t.visited[z]?'warp-'+z:'walk-way'+z,!pin,t.visited[z]&&f.fighting)}
     ${z&&t.enrolled&&!t.seals[z]&&t.visited[z]?btn('목표 추적 · '+current.title,'track-'+z):''}
     ${z&&t.visited[z]&&!t.seals[z]?`<small>${reg.story}</small>`:''}

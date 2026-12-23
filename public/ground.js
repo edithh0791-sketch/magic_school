@@ -1,7 +1,7 @@
 import {art,oval,star,TAU} from './art.js'
 import {W,H,regions,regionAt} from './atlas.js'
 import {seeded} from './events.js'
-const size=600, bleed=4
+import {size,bleed,maskSize,terrainMasks} from './biomes.js'
 const buffer=(w,h=w)=>{
   const el=document.createElement('canvas')
   el.width=w;el.height=h
@@ -80,24 +80,83 @@ function roadPath(c,road,texture){
   }
   c.restore()
 }
-function pond(c,p,water){
+function pond(c,p,water,ocean){
   const {x,y,rx,ry}=p
-  for(const [add,color] of [[66,'#55572527'],[43,'#bc9962'],[38,'#efd18d'],[10,'#ffedb8'],[0,water]]){
-    oval(c,x,y,rx+add,ry+add*.75,color)
+  const area=regionAt(p)
+  const shore=angle=>Math.sin(angle*7+.8*area)*9+Math.sin(angle*12)*6+Math.cos(angle*3+area)*8
+  const color=ocean?'#195088':area===6?'#cce6fe':area===8?'#654642':'#c29b5e'
+  for(const [offset,fill] of [[64,'#33234530'],[44,color],[28,ocean?'#25bdcc':'#ecda9e'],[7,'#cfffff'],[0,water]]){
+    c.beginPath()
+    for(let i=0;i<142;i++){
+      const a=i*TAU/142,edge=offset+shore(a)*(offset<8?.38:1)
+      c.lineTo(x+(rx+edge)*Math.cos(a),y+(ry+edge*.72)*Math.sin(a))
+    }
+    c.closePath()
+    c.fillStyle=fill;c.fill()
   }
   c.save()
   c.translate(x,y);c.scale(rx,ry)
-  const g=c.createRadialGradient(0,0,.05,0,0,1)
-  g.addColorStop(0,'#0a639da6');g.addColorStop(.74,'#086ec055');g.addColorStop(1,'#acfff0ce')
+  const g=c.createRadialGradient(0,0,.03,0,0,1)
+  g.addColorStop(0,ocean?'#132268e6':'#0a639da6')
+  g.addColorStop(.69,ocean?'#222062ae':'#086ec055');g.addColorStop(1,'#acfff0be')
   oval(c,0,0,1,1,g)
   c.restore()
-  oval(c,x,y,rx*.985,ry*.975,null,'#ffffff99',4)
   const rnd=seeded(p.x+Math.round(y))
-  for(let i=0;i<53;i++){
-    const a=rnd()*TAU,w=4+rnd()*20
-    const u=x+Math.cos(a)*(rx+rnd()*56),v=y+Math.sin(a)*(ry+rnd()*40)
-    oval(c,u,v,w,w*.54,'#6f635a78')
-    oval(c,u,v-w*.21,w,w*.45,rnd()<.5?'#ccbaa2':'#baa594')
+  for(let i=0;i<135;i++){
+    const a=rnd()*TAU,w=2+Math.pow(rnd(),2)*21
+    const edge=shore(a)+rnd()*48+8
+    const u=x+Math.cos(a)*(rx+edge),v=y+Math.sin(a)*(ry+edge*.75)
+    oval(c,u,v,w*1.16,w*.6,'#5443325a')
+    oval(c,u,v-w*.21,w,w*.52,area===6?'#bfd5e9':ocean?'#75bec9':area===8?'#594959':rnd()<.5?'#ccc5a2':'#b2a888')
+    oval(c,u-w*.19,v-w*.46,w*.68,w*.22,'#fff8e853')
+    if(ocean||area===6||area===8||i%5||Math.cos(a)>.85)continue
+    for(let j=0;j<12;j++){
+      const d=rnd()*42-21
+      c.beginPath()
+      c.moveTo(u-4,v)
+      c.quadraticCurveTo(u+d*.52,v-27,u+d,v-25-rnd()*36)
+      c.lineTo(u+4,v)
+      c.fillStyle=j%3?'#629a48':'#a8cb51'
+      c.fill()
+    }
+  }
+  for(let i=0;i<32;i++){
+    const a=rnd()*TAU,h=.68+rnd()*.21,w=rnd()*16+10
+    const u=x+rx*h*Math.cos(a),v=y+ry*h*Math.sin(a)
+    if(Math.cos(a)>.81)continue
+    if(area===6||ocean||area===8){
+      oval(c,u,v,w,w*.51,area===6?'#e3fcffb0':'#95fcff61')
+      continue
+    }
+    c.save()
+    c.translate(u,v);c.scale(1,.68)
+    oval(c,0,3,w,w,'#0f58636b')
+    c.beginPath();c.moveTo(0,0)
+    c.arc(0,0,w,i,i+TAU-.52);c.closePath()
+    c.fillStyle=i%2?'#5f9b4c':'#8bbb5a';c.fill()
+    c.strokeStyle='#cded76';c.lineWidth=2;c.stroke()
+    if(i%4===0){
+      star(c,1,-4,14,'#ffbacb',7,0,.6)
+      star(c,1,-4,10,'#fff',7,1,.62)
+      oval(c,1,-4,4,4,'#ffd75b')
+    }
+    c.restore()
+  }
+}
+function fish(c,p,t){
+  for(let i=0;i<6;i++){
+    const a=t*(.23+i*.018)+1.41*i
+    const b=t*.55+i*13
+    const dx=.49*Math.cos(a),dy=.5*Math.sin(a)
+    c.save()
+    c.translate(p.x+dx*p.rx+Math.sin(b)*19,p.y+dy*p.ry)
+    c.rotate(a+Math.PI*.5+.13*Math.cos(b))
+    const col=i===0?'#ffc557af':'#063a6c70'
+    oval(c,0,0,15,5.5,col)
+    const wave=Math.sin(t*5+i)*4
+    c.beginPath()
+    c.moveTo(-8,0);c.lineTo(-23,-6+wave);c.lineTo(-23,6+wave);c.fillStyle=col;c.fill()
+    c.restore()
   }
 }
 function grassDetails(c,x,y,z){
@@ -142,6 +201,37 @@ export class Ground{
       tex(2,461,330,'grayscale(1) brightness(1.31)'),this.earth,tex(2,430,360,'brightness(.5) saturate(.74)')]
     this.tint=['#a7dc6411','#d6f65709','#f2b7c180','#fbe7a994','#eb842d5c','#3a519c44','#c0e3fe88','#f8ce6188','#bc393b55']
   }
+  paintTerrain(c,x,y,z,bounds){
+    const masks=terrainMasks(x,y)
+    if(!masks){
+      c.fillStyle=this.base[z];c.fillRect(...bounds)
+      c.fillStyle=this.tint[z];c.fillRect(...bounds)
+      return
+    }
+    const scale=size+2*bleed
+    const {layer,mask,values}=this.scratch??=( {
+      layer:buffer(scale).getContext('2d'),
+      mask:buffer(maskSize).getContext('2d'),
+      values:new ImageData(maskSize,maskSize)
+    })
+    c.save()
+    // Add premultiplied layers whose per-pixel weights sum to one. The
+    // destination starts opaque black and gets exactly one pass per chunk.
+    c.globalCompositeOperation='lighter'
+    for(const {z,bytes} of masks){
+      for(let i=0;i<bytes.length;i++)values.data[4*i+3]=bytes[i]
+      mask.putImageData(values,0,0)
+      layer.save()
+      layer.setTransform(1,0,0,1,bleed-x,bleed-y)
+      layer.fillStyle=this.base[z];layer.fillRect(...bounds)
+      layer.fillStyle=this.tint[z];layer.fillRect(...bounds)
+      layer.globalCompositeOperation='destination-in'
+      layer.drawImage(mask.canvas,...bounds)
+      layer.restore()
+      c.drawImage(layer.canvas,...bounds)
+    }
+    c.restore()
+  }
   chunk(x,y){
     const key=x+','+y
     let tile=this.cache.get(key)
@@ -156,22 +246,7 @@ export class Ground{
     const z=regionAt(mid)
     const bounds=[x-bleed,y-bleed,size+2*bleed,size+2*bleed]
     const near=(p,dx,dy=dx)=>Math.abs(p.x-mid.x)<=dx+size/2&&Math.abs(p.y-mid.y)<=dy+size/2
-    function fill(color){c.fillStyle=color;c.fillRect(...bounds)}
-    fill(this.base[z])
-    fill(this.tint[z])
-    // A short transition on each side of the boundary between biomes.
-    for(const [dx,dy] of [[size,0],[-size,0],[0,size],[0,-size]]){
-      const other=regionAt({x:mid.x+dx,y:mid.y+dy})
-      if(z===other)continue
-      const px=mid.x+dx/2,py=mid.y+dy/2
-      for(let i=0;i<16;i++){
-        const w=20,xx=dx?px-(i+(dx>0?1:0))*Math.sign(dx)*w:x-bleed,yy=dy?py-(i+(dy>0?1:0))*Math.sign(dy)*w:y-bleed
-        c.fillStyle=this.base[other]
-        c.globalAlpha=(16-i)/32
-        c.fillRect(xx,yy,dx?w:size+bleed*2,dy?w:size+bleed*2)
-        c.globalAlpha=1
-      }
-    }
+    this.paintTerrain(c,x,y,z,bounds)
     grassDetails(c,x,y,this.world.ocean?7:z)
     for(const path of this.world.roads)if(path.points.some(p=>near(p,185)))roadPath(c,path,this.earth)
     for(const reg of regions)if(near(reg,294)){
@@ -181,7 +256,7 @@ export class Ground{
       oval(c,reg.x,reg.y,170,87,null,'#d19b5f',5)
     }
     if(near(regions[0],760,467))plaza(c,this.stone)
-    for(const p of this.world.ponds)if(near(p,p.rx+88,p.ry+88))pond(c,p,this.water)
+    for(const p of this.world.ponds)if(near(p,p.rx+88,p.ry+88))pond(c,p,this.water,this.world.ocean)
     // A visible boundary beyond the last clear path.
     c.strokeStyle='#26385779';c.lineWidth=3
     c.strokeRect(65,65,W-130,H-130)
@@ -200,6 +275,7 @@ export class Ground{
       }
     for(const p of this.world.ponds){
       if(p.x+p.rx<left||p.x-p.rx>right||p.y+p.ry<top||p.y-p.ry>bottom)continue
+      fish(c,p,t)
       for(let i=0;i<26;i++){
         const age=(t*.43+i*.37)%1
         const x=p.x+Math.cos(i*2.84)*p.rx*.76,y=p.y+Math.sin(i*3.9)*p.ry*.54

@@ -1,3 +1,4 @@
+import {layerControls,mapPin} from './worldmap.js'
 import {trainButton} from './rail-panel.js'
 import {modeButton} from './trial-panel.js'
 import {W,H,zoneOrder,dist} from './atlas.js'
@@ -38,14 +39,14 @@ function map(f){
   const targets=f.map.objects.filter(o=>o.region===z&&f.available(o)&&!['shell','way'].includes(o.kind))
   const meters=o=>Math.max(1,Math.round(dist(o,h)/10))+' m'
   return `<div class="maplayout"><div>
-    <div class="chart"><canvas id="chart" width="900" height="675" aria-label="누벨에서 목적지를 선택하세요"></canvas>
+    <div class="chart ${f.zoomed?'zoomed':''}"><canvas id="chart" width="900" height="675" aria-label="누벨에서 목적지를 선택하세요"></canvas>
     ${zoneOrder.map(i=>`<button class="pin ${i===z?'chosen':''} ${s.visited[i]?'lit':''}" data-act="pin-${i}" style="left:${districts[i].x/W*100}%;top:${districts[i].y/H*100}%">${s.stamps[i]?'✦ ':s.visited[i]?'◆ ':''}${districts[i].name}</button>`).join('')}
-    ${f.pin?`<i class="flag" style="left:${f.pin.x/W*100}%;top:${f.pin.y/H*100}%">✦</i>`:''}</div>
-    <small>개통한 역은 열차로 오갈 수 있어요. 금빛 별은 현재 목표, 파란 별은 내 위치입니다.</small>
+    ${mapPin(f)}</div>
+    ${layerControls(f)}
     </div>
     <aside class="mapInfo">
     <div><h3>${d.name}</h3><small>제2권　·　${z?'권장 Lv. '+d.rank+' · '+(s.stamps[z]?'기록 완성':s.visited[z]?'개통':'미개통'):'리엔의 학교'}</small></div>
-    ${f.pin?btn('표시한 곳으로 걷기　'+meters(f.pin),'walkpin',true):''}
+    ${f.pin?btn((f.pin.name||'표시한 곳')+'까지 걷기　'+meters(f.pin),'walkpin',true):''}
     ${btn(!s.visited[z]?'역까지 걷기　'+meters(d):f.fighting?'전투가 끝나면 이용할 수 있어요':z?'열차로 이동':'왕립학당으로',s.visited[z]?'warp-'+z:'walk-way'+z,!f.pin,s.visited[z]&&f.fighting)}
     <small>${instructions[z]}</small>
     ${z&&s.joined&&!s.stamps[z]&&s.visited[z]?btn('이 지역 목표 추적','track-'+z):''}

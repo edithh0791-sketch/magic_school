@@ -10,10 +10,10 @@ function loadSheet(key){
   return requested.get(key)
 }
 export const preloadSky=()=>Promise.all(['railcast','guardians1','guardians2',...Array.from({length:5},(_,i)=>'pages'+(9+i))].map(loadSheet))
-export const preloadOcean=()=>Promise.all(['tide1','tide2','tide-city','tide-floor','tide-garden'].map(loadSheet))
+export const preloadOcean=()=>Promise.all(['seabed','tide1','tide2','tide-city','tide-floor','tide-garden'].map(loadSheet))
 export async function preload(onProgress = () => {}) {
   const sheets = [
-      'tide-actors','couriers',
+      'asterra','tide-actors','couriers',
       'classphoto','rivals','noa-awake','isol-awake','theo-awake',
       'noa','isol','theo','knives','bard','cannon',
       'biome','landmarks','folk','wild','wild2','props','places','trees','terrain','boss','sena','ranger','sena-awake',

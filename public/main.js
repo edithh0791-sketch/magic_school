@@ -18,7 +18,7 @@ import {accept,finish,solve,solveAsWalk,residentGoal} from './residents.js'
 import {Expedition} from './expedition.js'
 import {learn,respec,handleGear,flags,remainingSP} from './progress.js'
 import {regions,regionAt,clockText,dist} from './atlas.js'
-import {drawMap,mapPos,miniMap} from './worldmap.js'
+import {drawMap,mapPos,miniMap,clickMap,mapLayers,walkPin} from './worldmap.js'
 import {miniature} from './sprites.js'
 import { craft } from './campus.js'
 import { Battle, loadProfile, spells, xpGoal, clamp } from './game.js'
@@ -537,7 +537,7 @@ $('veil').onchange=e=>{
 $('veil').onclick = (e) => {
   if (e.target === $('veil')) return dismiss()
   if(e.target.id==='chart'){
-    expedition.pin=mapPos(e.target,e)
+    expedition.pin=clickMap(expedition,mapPos(e.target,e,expedition))
     expedition.selection=regionAt(expedition.pin)
     open('map')
     return
@@ -1208,10 +1208,16 @@ function worldAction(verb,key){
         refresh()
       }
       break
+    case 'mapzoom':
+      if(modal==='map'){f.zoomed=!f.zoomed;open('map')}
+      break
+    case 'layer':
+      if(modal==='map'&&mapLayers[i]){f.layer=i;f.pin=null;open('map')}
+      break
     case 'pin':
       f.selection=i;f.pin=null;open('map')
       break
-    case 'walkpin':close();f.go(f.pin);break
+    case 'walkpin':close();walkPin(f);break
     case 'walk':close();f.go(f.byId[key],true);break
     case 'warp':close();if(!f.warp(i))banner('전투가 끝난 뒤 전이할 수 있어요');break
     case 'track':t.mail.track=false;t.followMemory=false;t.side=0;if(f.ocean)f.sea.tracking=i;else t.tracking=i;save();open('journey');break

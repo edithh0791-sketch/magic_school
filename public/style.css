@@ -2025,3 +2025,14 @@ h2::after {
 @keyframes spellShimmer{from{translate:-92%}to{translate:95%}}
 @media(max-aspect-ratio:1/1){#limit{bottom:67%;font-size:min(1em,2.25vw)}}
 @media(max-height:450px) and (min-aspect-ratio:1/1){#limit{bottom:38%;font-size:min(.9em,1.15vw)}}
+
+.mapLayers{display:flex;align-items:center;gap:.42em;margin-bottom:.6em}
+.mapLayers button{flex:auto;font-size:.84em;font-weight:760;line-height:2.45;border-radius:.52em;background:#243963;color:#c9d9f3;border:1px solid #5271a5}
+.mapLayers button[aria-pressed=true]{color:#ffe69e;border-color:#ffce71;box-shadow:inset 0 0 .67em #ffc47749}
+.chart .flag{font-style:normal;text-shadow:0 0 .26em #1443a8,0 0 .06em #2b518a,0 0 .2em #2d76e2}
+@media(max-width:520px){
+  .mapLayers{gap:.35em}
+  .mapLayers button{font-size:.87em;line-height:2.7}
+}
+.chart.zoomed .pin{display:none}
+.mapLayers .magnify{color:#fff4c3;background:#283861;border-color:#f6ca6d}
